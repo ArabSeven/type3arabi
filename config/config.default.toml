@@ -46,6 +46,7 @@ font_family = "Segoe UI"
 font_size = 18
 footer_hints = "auto"
 show_dialect_badge = true
+tray_icon = true             # the ع / A mode icon and its menu in the taskbar (docs/05 §6)
 
 [apps]
 excluded = []

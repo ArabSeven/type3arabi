@@ -122,6 +122,8 @@ pub struct Config {
     pub font_size: i64,
     pub footer_hints: String,
     pub show_dialect_badge: bool,
+    /// `appearance.tray_icon`: the ع / A mode icon and its menu in the taskbar's input indicator (docs/05 §6).
+    pub tray_icon: bool,
     pub excluded_apps: Vec<String>,
     pub rtl_assist: bool,
     pub rtl_assist_classes: Vec<String>,
@@ -170,6 +172,7 @@ impl Default for Config {
             font_size: 18,
             footer_hints: "auto".into(),
             show_dialect_badge: true,
+            tray_icon: true,
             excluded_apps: Vec::new(),
             rtl_assist: false,
             rtl_assist_classes: vec!["Edit".into(), "RichEdit20W".into(), "RICHEDIT50W".into()],
@@ -243,6 +246,7 @@ impl Config {
                 ("appearance.show_dialect_badge", Value::Bool(b)) => {
                     set(&mut c.show_dialect_badge, b)
                 }
+                ("appearance.tray_icon", Value::Bool(b)) => set(&mut c.tray_icon, b),
                 ("apps.excluded", Value::List(l)) => set(&mut c.excluded_apps, l),
                 ("apps.rtl_assist", Value::Bool(b)) => set(&mut c.rtl_assist, b),
                 ("apps.rtl_assist_classes", Value::List(l)) => set(&mut c.rtl_assist_classes, l),
@@ -347,6 +351,7 @@ font_family = {}
 font_size = {}
 footer_hints = {}
              show_dialect_badge = {}
+tray_icon = {}
 
              [apps]
 excluded = {}
@@ -394,6 +399,7 @@ words = {}
             c.font_size,
             q(&c.footer_hints),
             c.show_dialect_badge,
+            c.tray_icon,
             list(&c.excluded_apps),
             c.rtl_assist,
             list(&c.rtl_assist_classes),
@@ -606,7 +612,7 @@ fn set<T>(slot: &mut T, v: T) -> bool {
     true
 }
 
-const KNOWN: [&str; 40] = [
+const KNOWN: [&str; 41] = [
     "schema",
     "general.mode_toggle",
     "general.mode_scope",
@@ -638,6 +644,7 @@ const KNOWN: [&str; 40] = [
     "appearance.font_size",
     "appearance.footer_hints",
     "appearance.show_dialect_badge",
+    "appearance.tray_icon",
     "apps.excluded",
     "apps.rtl_assist",
     "apps.rtl_assist_classes",

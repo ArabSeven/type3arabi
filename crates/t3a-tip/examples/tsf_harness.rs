@@ -23,7 +23,8 @@ fn main() {
         .is_some_and(|n| n == "Type3arabi Settings.exe")
     {
         if let Some(dir) = std::env::var_os("LOCALAPPDATA") {
-            let _ = std::fs::write(harness::settings_marker(dir.as_ref()), "");
+            let args: Vec<String> = std::env::args().skip(1).collect();
+            let _ = std::fs::write(harness::settings_marker(dir.as_ref()), args.join(" "));
         }
         return;
     }
@@ -34,8 +35,7 @@ fn main() {
 mod harness {
     use t3a_tip::service::TextService;
     use windows::core::{w, Interface, PCWSTR};
-    use windows::Win32::Foundation::RECT;
-    use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
+    use windows::Win32::Foundation::{HWND, LPARAM, POINT, RECT, WPARAM};
     use windows::Win32::System::Com::{
         CoCreateInstance, CoInitializeEx, CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED,
     };
@@ -45,13 +45,19 @@ mod harness {
         GetFocus, GetKeyboardState, MapVirtualKeyW, SetFocus, SetKeyboardState, MAPVK_VK_TO_VSC,
     };
     use windows::Win32::UI::TextServices::{
-        CLSID_TF_ThreadMgr, ITfContext, ITfKeyEventSink, ITfTextInputProcessor, ITfThreadMgr,
+        CLSID_TF_ThreadMgr, ITfContext, ITfKeyEventSink, ITfLangBarItemButton, ITfLangBarItemMgr,
+        ITfTextInputProcessor, ITfThreadMgr, GUID_LBI_INPUTMODE, TF_LANGBARITEMINFO,
+        TF_LBI_CLK_LEFT, TF_LBI_CLK_RIGHT, TF_LBI_STYLE_SHOWNINTRAY,
     };
     use windows::Win32::UI::WindowsAndMessaging::{
         CreateWindowExW, DefWindowProcW, DispatchMessageW, GetAncestor, GetWindowTextLengthW,
         GetWindowTextW, PeekMessageW, RegisterClassW, SendMessageW, SetForegroundWindow,
         SetWindowTextW, ShowWindow, TranslateMessage, GA_ROOT, MSG, PM_REMOVE, SW_SHOW,
         WINDOW_EX_STYLE, WNDCLASSW, WS_CHILD, WS_OVERLAPPEDWINDOW, WS_VISIBLE,
+    };
+    use windows::Win32::UI::WindowsAndMessaging::{
+        DestroyIcon, EndMenu, GetMenuItemCount, GetMenuState, GetMenuStringW, GetSubMenu,
+        KillTimer, SetTimer, HMENU, MF_BYPOSITION, MF_CHECKED, MF_GRAYED, MN_GETHMENU,
     };
     use windows::Win32::UI::WindowsAndMessaging::{
         FindWindowExW, GetClientRect, GetWindowThreadProcessId, WM_LBUTTONDOWN, WM_LBUTTONUP,
@@ -126,9 +132,18 @@ mod harness {
     const HOST_CLEAR: char = '\u{E008}'; // the app replaces its text (SetWindowText) mid-word
     const FOCUS_AWAY: char = '\u{E009}'; // focus leaves the field and comes back
 
+    // The input-indicator (tray) button (docs/02 §10, docs/05 §6), driven as Windows drives it:
+    const TRAY_CLICK: char = '\u{E00A}'; // left click: Arabic <-> Latin
+    const TRAY_LATIN: char = '\u{E00B}'; // menu: Latin
+    const TRAY_ARABIC: char = '\u{E00C}'; // menu: Arabic
+    const TRAY_ALLAH_PLAIN: char = '\u{E00D}'; // menu: Diacritics > الله (writes config.toml)
+    const TRAY_ALLAH_SHADDA: char = '\u{E00E}'; // menu: Diacritics > اللّه (back to the default)
+
     thread_local! {
         /// The RichEdit under test (for HOST_CLEAR / FOCUS_AWAY).
         static EDIT: std::cell::Cell<isize> = const { std::cell::Cell::new(0) };
+        /// The thread manager (for the tray pseudo-keys).
+        static TM: std::cell::RefCell<Option<ITfThreadMgr>> = const { std::cell::RefCell::new(None) };
     }
     /// `SetWindowLongPtrW` takes a LONG_PTR: i32 on x86, isize on x64.
     #[cfg(target_pointer_width = "64")]
@@ -214,10 +229,191 @@ mod harness {
         true
     }
 
+    /// The TIP's input-indicator button, found the way Windows finds it: by GUID_LBI_INPUTMODE.
+    fn tray_button(tm: &ITfThreadMgr) -> Option<ITfLangBarItemButton> {
+        unsafe {
+            let mgr: ITfLangBarItemMgr = tm.cast().ok()?;
+            mgr.GetItem(&GUID_LBI_INPUTMODE).ok()?.cast().ok()
+        }
+    }
+
+    /// One item of the open right-click menu: (text, checked, grayed, submenu item count).
+    type MenuLine = (String, bool, bool, i32);
+    static MENU_SEEN: std::sync::Mutex<Vec<MenuLine>> = std::sync::Mutex::new(Vec::new());
+
+    /// Timer callback running inside the menu's modal loop: record the items, then close the menu.
+    unsafe extern "system" fn read_and_close_menu(_: HWND, _: u32, id: usize, _: u32) {
+        let _ = KillTimer(None, id);
+        let me = std::process::id();
+        let mut after: Option<HWND> = None;
+        while let Ok(h) = FindWindowExW(None, after, w!("#32768"), PCWSTR::null()) {
+            let mut pid = 0u32;
+            GetWindowThreadProcessId(h, Some(&mut pid));
+            if pid == me {
+                let menu = HMENU(SendMessageW(h, MN_GETHMENU, None, None).0 as *mut _);
+                let mut seen = MENU_SEEN.lock().unwrap();
+                for i in 0..GetMenuItemCount(Some(menu)).max(0) {
+                    let mut buf = [0u16; 128];
+                    let n = GetMenuStringW(menu, i as u32, Some(&mut buf), MF_BYPOSITION) as usize;
+                    let state = GetMenuState(menu, i as u32, MF_BYPOSITION);
+                    let sub = GetSubMenu(menu, i);
+                    let sub_n = if sub.is_invalid() {
+                        0
+                    } else {
+                        GetMenuItemCount(Some(sub))
+                    };
+                    seen.push((
+                        String::from_utf16_lossy(&buf[..n]),
+                        state & MF_CHECKED.0 != 0,
+                        state & MF_GRAYED.0 != 0,
+                        sub_n,
+                    ));
+                }
+                break;
+            }
+            after = Some(h);
+        }
+        // T3A_MENU_HOLD_MS keeps the menu open (for a screenshot) before closing it.
+        if let Some(ms) = std::env::var("T3A_MENU_HOLD_MS")
+            .ok()
+            .and_then(|v| v.parse().ok())
+        {
+            std::thread::sleep(std::time::Duration::from_millis(ms));
+        }
+        let _ = EndMenu();
+    }
+
+    /// Right click: the real menu opens with the mode radios, four submenus, Typing shortcuts…,
+    /// Settings… and Hide, then closes cleanly.
+    fn check_tray_menu(tm: &ITfThreadMgr) -> Result<(), String> {
+        let b = tray_button(tm).ok_or("no tray button")?;
+        MENU_SEEN.lock().unwrap().clear();
+        unsafe {
+            SetTimer(None, 0, 300, Some(read_and_close_menu));
+            let area = RECT {
+                left: 600,
+                top: 400,
+                right: 624,
+                bottom: 424,
+            };
+            b.OnClick(TF_LBI_CLK_RIGHT, POINT { x: 612, y: 400 }, &area)
+                .map_err(|e| format!("OnClick(right): {e}"))?;
+        }
+        pump();
+        let seen = MENU_SEEN.lock().unwrap().clone();
+        println!("  tray menu: {seen:?}");
+        // 0 Arabic, 1 Latin, 2 sep, 3-6 Dialect/Typing/Diacritics/Learning, 7 sep,
+        // 8 Typing shortcuts…, 9 Settings…, 10 sep, 11 Hide this icon.
+        let subs: Vec<i32> = seen.iter().map(|l| l.3).collect();
+        let ok = seen.len() == 12
+            && seen[0].1
+            && !seen[1].1
+            && subs == [0, 0, 0, 7, 5, 7, 2, 0, 0, 0, 0, 0]
+            && !seen[3].2
+            && !seen[9].2
+            && !seen[11].2;
+        if ok {
+            Ok(())
+        } else {
+            Err("unexpected menu items".into())
+        }
+    }
+
+    /// Checks of the tray button itself (docs/02 §10). Returns a failure message.
+    fn check_tray(tm: &ITfThreadMgr) -> Result<(), String> {
+        let b = tray_button(tm).ok_or("no GUID_LBI_INPUTMODE item")?;
+        unsafe {
+            let mut info = TF_LANGBARITEMINFO::default();
+            b.GetInfo(&mut info).map_err(|e| format!("GetInfo: {e}"))?;
+            if info.guidItem != GUID_LBI_INPUTMODE || info.dwStyle & TF_LBI_STYLE_SHOWNINTRAY == 0 {
+                return Err("GetInfo: wrong item/style".into());
+            }
+            let icon = b.GetIcon().map_err(|e| format!("GetIcon: {e}"))?;
+            if icon.is_invalid() {
+                return Err("GetIcon: no icon".into());
+            }
+            let _ = DestroyIcon(icon); // the caller owns it
+            let tip = b.GetTooltipString().map_err(|e| format!("tooltip: {e}"))?;
+            println!("  tray tooltip: {tip}");
+            let tip = tip.to_string();
+            if !(tip.contains("Arabic") || tip.contains("عربي")) || !tip.contains("Ctrl+Space")
+            {
+                return Err(format!("tooltip: {tip}"));
+            }
+        }
+        Ok(())
+    }
+
+    /// "Typing shortcuts…" starts Settings on that page; "Hide this icon" removes the button and
+    /// writes `tray_icon = false`; turning it back on in config.toml brings it back at the next word.
+    fn check_tray_settings_and_hide(
+        tm: &ITfThreadMgr,
+        sink: &ITfKeyEventSink,
+        ctx: &ITfContext,
+    ) -> Result<(), String> {
+        let local = std::path::PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default());
+        let marker = settings_marker(&local);
+        let _ = std::fs::remove_file(&marker);
+        let b = tray_button(tm).ok_or("no tray button")?;
+        unsafe { b.OnMenuSelect(50) }.map_err(|e| format!("Typing shortcuts…: {e}"))?;
+        let args = (0..250)
+            .find_map(|_| {
+                pump();
+                std::thread::sleep(std::time::Duration::from_millis(20));
+                std::fs::read_to_string(&marker).ok()
+            })
+            .ok_or("Settings was not started")?;
+        println!("  tray: Settings started with {args:?}");
+        if args.trim() != "--page shortcuts" {
+            return Err(format!("Settings arguments {args:?}"));
+        }
+        unsafe { b.OnMenuSelect(60) }.map_err(|e| format!("Hide: {e}"))?;
+        pump();
+        if tray_button(tm).is_some() {
+            return Err("button still there after Hide".into());
+        }
+        let cfg = local.join("Type3arabi").join("config.toml");
+        let text = std::fs::read_to_string(&cfg).map_err(|e| format!("config: {e}"))?;
+        if !text.contains("tray_icon = false") {
+            return Err("Hide did not write tray_icon = false".into());
+        }
+        // As Settings would: the switch back on (a later mtime), then the next word picks it up.
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        let _ = std::fs::write(&cfg, text.replace("tray_icon = false", "tray_icon = true"));
+        type_keys(sink, ctx, "ma\x1B");
+        if tray_button(tm).is_none() {
+            return Err("button not back after tray_icon = true".into());
+        }
+        Ok(())
+    }
+
     fn type_keys(sink: &ITfKeyEventSink, ctx: &ITfContext, keys: &str) -> bool {
         for c in keys.chars() {
             let px = |v: f32, s: f32| (v * s).round() as i32;
             match c {
+                TRAY_CLICK | TRAY_LATIN | TRAY_ARABIC | TRAY_ALLAH_PLAIN | TRAY_ALLAH_SHADDA => {
+                    let Some(b) = TM.with(|t| t.borrow().as_ref().and_then(tray_button)) else {
+                        println!("  tray button not found");
+                        return false;
+                    };
+                    let r = unsafe {
+                        match c {
+                            TRAY_CLICK => {
+                                b.OnClick(TF_LBI_CLK_LEFT, POINT { x: 0, y: 0 }, &RECT::default())
+                            }
+                            TRAY_LATIN => b.OnMenuSelect(2),
+                            TRAY_ARABIC => b.OnMenuSelect(1),
+                            TRAY_ALLAH_PLAIN => b.OnMenuSelect(33),
+                            _ => b.OnMenuSelect(30),
+                        }
+                    };
+                    if r.is_err() {
+                        println!("  tray call failed: {r:?}");
+                        return false;
+                    }
+                    pump();
+                    continue;
+                }
                 CLICK_ROW_1 => {
                     // header 22 + one row of 34, then the middle of the 2nd row
                     if !mouse(WM_LBUTTONDOWN, 0x1, |w, _, s| {
@@ -556,6 +752,12 @@ mod harness {
                 return 3;
             }
             let sink: ITfKeyEventSink = tip.cast().expect("key sink");
+            TM.with(|t| *t.borrow_mut() = Some(tm.clone()));
+            // The input-indicator (tray) button, as Windows sees it.
+            if let Err(e) = check_tray(&tm).and_then(|_| check_tray_menu(&tm)) {
+                println!("FAIL: tray button: {e}");
+                return 7;
+            }
             // Windows' keyboard options open our Settings through ITfFnConfigure (not called here:
             // it would start the Settings app).
             match tip
@@ -580,6 +782,12 @@ mod harness {
                 ("mar7aba ", "مرحباً "), // U+0645 U+0631 U+062D U+0628 U+0627 U+064B
                 ("shukran ", "شكراً "),  // U+0634 U+0643 U+0631 U+0627 U+064B
                 ("allah ", "اللّه "),    // U+0627 U+0644 U+0644 U+0651 U+0647
+                // Tray button (docs/05 §6): a click switches to Latin (letters go in as typed), a
+                // second click back to Arabic; the menu's Latin / Arabic items do the same; a style
+                // chosen in the menu applies from the next word (and is set back).
+                ("\u{E00A}hello\u{E00A}mar7aba ", "helloمرحباً "),
+                ("\u{E00B}hello\u{E00C}shukran ", "helloشكراً "), // U+0634 U+0643 U+0631 U+0627 U+064B
+                ("\u{E00D}allah \u{E00E}allah ", "الله اللّه "), // U+0627 U+0644 U+0644 U+0647 / +U+0651
                 ("mar7\x08\x08\x08\x08", ""),
                 ("hello\x1B", "hello"),
                 ("3arabi\n", "عربي"), // U+0639 U+0631 U+0628 U+064A
@@ -721,8 +929,16 @@ mod harness {
                 }
             }
 
+            if let Err(e) = check_tray_settings_and_hide(&tm, &sink, &ctx) {
+                println!("FAIL: tray Settings/Hide: {e}");
+                failures += 1;
+            } else {
+                println!("PASS tray: Typing shortcuts… opens Settings there; Hide; back on");
+            }
+
             let _ = tip.Deactivate();
             pump();
+            TM.with(|t| t.borrow_mut().take());
             let _ = tm.Deactivate();
             println!("{} scenario(s) failed", failures);
             if failures == 0 {

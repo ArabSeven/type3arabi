@@ -181,9 +181,35 @@ then corpus variants by probability (`docs/03 §10.5`). Max 8.
 - **Adverbial tanween**: شكراً، جداً، أهلاً، طبعاً، عفواً، أبداً، مثلاً (data-driven list).
 - Nothing else gets marks automatically; everything else is one Tab away.
 
-## 6. Tray / language indicator
-- Windows input indicator shows the brand icon (ع in a box) and our mode icon: **ع** (Arabic) / **A** (Latin).
-  Click toggles. Right-click menu: عربي/Arabic · Latin · Settings… · Help.
+## 6. Tray mode icon (restored 2026-12-03, GitHub issue #1; docs/02 §10)
+Why: each app remembers its own mode, so a user can land in Latin without knowing it; new users do not know the
+toggle key; a right-click menu is the quickest way to the common settings. Least intrusive form: no extra icon of
+our own — the mode icon sits inside Windows' own input indicator, only while Type3arabi is the active keyboard, and
+one click in its menu hides it for good.
+- Icon **ع** (Arabic) / **A** (Latin) next to the language in the taskbar. Tooltip names the mode and the switch
+  ("Type3arabi · Arabic (ع) · Ctrl+Space to switch"). Left click switches.
+- Right-click menu, one language (Arabic labels, right-to-left, when Windows is in Arabic), grouped, nothing else:
+  ```
+  ● Arabic   ع
+  ○ Latin    A            Ctrl+Space
+  ───────────────
+  Dialect          ▸  Automatic / Levantine / Egyptian / Gulf / Iraqi / Maghrebi / Standard Arabic
+  Typing           ▸  Word completions ✓ · Join «ال» with the next word ✓ · Arabic punctuation ، ؛ ؟ ✓ ·
+                      Eastern Arabic numerals ٠١٢٣ · Backspace reopens the last word ✓
+  Diacritics       ▸  اللّه / اللَّه / اللّٰه / الله (radios) · Automatic tanween (شكراً) ✓ · Simple hamza (اكتب)
+  Learning         ▸  Learn from my choices ✓ · Put my last choice first ✓
+  ───────────────
+  Typing shortcuts…
+  Settings…
+  ───────────────
+  Hide this icon
+  ```
+- A menu change applies at once in this app and from the next word in every other app; Settings (if open and not
+  edited) shows it when it gets the focus.
+- "Typing shortcuts…" opens Settings on that page (`--page shortcuts`). In sandboxed (AppContainer) apps and on the
+  secure desktop only the mode radios are active.
+- Settings → Keyboard shortcuts → Switching: "Show the ع / A mode icon in the taskbar" (on by default); this is how
+  a hidden icon comes back.
 
 ## 7. Settings app (Tauri 2, bilingual; Arabic UI when Windows display language is Arabic)
 | Page | Controls |

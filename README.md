@@ -152,9 +152,14 @@ The shortcuts in the first table can be changed in Settings.
 
 ## Settings
 
-Open **Type3arabi Settings** from the small ⚙ tab at the top of the suggestion list, the Start menu, or the desktop
-shortcut. Every change applies from the next
+Open **Type3arabi Settings** from the small ⚙ tab at the top of the suggestion list, the Start menu, the desktop
+shortcut, or the **ع / A** icon next to the language in the taskbar. Every change applies from the next
 word, in every app — no restart.
+
+**The ع / A icon.** While Type3arabi is your keyboard, the taskbar shows **ع** (typing Arabic) or **A** (typing
+Latin) next to the language. Click it to switch. Right-click it for the everyday settings — dialect, typing,
+diacritics, learning — plus Typing shortcuts… and Settings…. Don't want it? *Hide this icon* in the same menu; turn it
+back on in Settings → Keyboard shortcuts.
 
 <div align="center">
 <picture>
@@ -165,7 +170,7 @@ word, in every app — no restart.
 
 | Page | What you can change |
 |---|---|
-| **Keyboard shortcuts** · الاختصارات | Keep Latin, open the tashkeel editor, insert with harakat, the Arabic ⇄ Latin toggle and the global switch-to-Type3arabi shortcut. Click a field and press the new keys. |
+| **Keyboard shortcuts** · الاختصارات | Keep Latin, open the tashkeel editor, insert with harakat, the Arabic ⇄ Latin toggle, the ع / A taskbar icon, and the global switch-to-Type3arabi shortcut. Click a field and press the new keys. |
 | **Typing** · الكتابة | Arabic or Latin preview in the text, suggestions per page, word completions, joining «ال» with the next word, Backspace re-edit, Arabic punctuation, Western or Eastern digits, dialect (automatic by default) and the dialect badge. |
 | **Diacritics** · التشكيل | How the name of Allah is written (اللّه · اللَّه · اللّٰه · الله), automatic tanween, hamza spelling, and how much harakat <kbd>Ctrl</kbd>+<kbd>Enter</kbd> adds. |
 | **Learning & privacy** · التعلّم والخصوصية | Learning on/off, "last choice first", context from the words before the cursor (never stored), **export / import** what it learned (`.t3learn`, optionally with your settings) with a dated history, and **Forget everything**. |

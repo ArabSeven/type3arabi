@@ -45,6 +45,7 @@ back to defaults with one error-log line. The canonical defaults file is `config
 | `font_size` | int | 18 | DIPs, 14–28 |
 | `footer_hints` | string | `"auto"` | `auto`, `always`, `never` |
 | `show_dialect_badge` | bool | `true` | |
+| `tray_icon` | bool | `true` | the ع / A mode icon in Windows' input indicator, with its quick-settings menu (docs/02 §10, docs/05 §6); "Hide this icon" in that menu sets it to `false` |
 | **[apps]** | | | |
 | `excluded` | array of string | `[]` | exe names where the TIP stays passive |
 | `rtl_assist` | bool | `false` | `docs/02 §13` |

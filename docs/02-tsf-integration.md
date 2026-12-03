@@ -107,7 +107,7 @@ TextService implements:
   ITfFunctionProvider             exposes ITfFnConfigure (Settings) and later ITfFnReconversion (M9)
   ITfFnConfigure                  Show() → launch Settings app (desktop processes only)
 Other objects:
-  LangBarInputModeItem : ITfLangBarItemButton, ITfSource   (GUID_LBI_INPUTMODE; tray mode icon ع/A, click toggles)
+  ModeButton (win/langbar.rs) : ITfLangBarItemButton, ITfSource   (GUID_LBI_INPUTMODE; tray mode icon ع/A, §10)
   CandidateUIElement   : ITfCandidateListUIElementBehavior (+ ITfCandidateListUIElement, ITfUIElement)
   EditSession          : ITfEditSession (closure-based: one struct holding a boxed FnOnce(ec) )
   DisplayAttributeInfo : ITfDisplayAttributeInfo (×2)
@@ -363,11 +363,38 @@ Display attributes:
 - State = global compartment `GUID_COMPARTMENT_KEYBOARD_OPENCLOSE` (open = Arabic, closed = Latin),
   obtained via `ITfThreadMgr::GetGlobalCompartment` when `config.general.mode_scope = "global"` (default),
   else the thread compartment. React to changes in `ITfCompartmentEventSink::OnChange`.
-- Tray: ~~`LangBarInputModeItem` with `GUID_LBI_INPUTMODE`; icon `IDI_MODE_AR` or `IDI_MODE_LATIN`;
-  tooltip "عربي – Arabic" / "Latin"; `OnClick` toggles the compartment; right-click menu:
-  Arabic/Latin, Settings…, Help.~~ **Not built (Owner decision 2026-09-25):** a tray button was built and
-  removed after the Owner's test; Settings is reached from the popup's Settings tab (docs/05 §3.1), the Start
-  menu, the desktop shortcut and Windows' keyboard options (§14).
+- Tray mode icon (**restored 2026-12-03**, Owner decision after GitHub issue #1; supersedes the 2026-09-25 removal,
+  O13). `win/langbar.rs`: `ModeButton` (`ITfLangBarItemButton`, `ITfLangBarItem`, `ITfSource`) with
+  `GUID_LBI_INPUTMODE`, style `BTN_BUTTON | SHOWNINTRAY` — the only item the Windows 8+ input indicator shows, next to
+  the language. Documented TSF only: added through `ITfLangBarItemMgr`, `GUID_TFCAT_TIPCAP_SYSTRAYSUPPORT`
+  registered (dll.rs); no `Shell_NotifyIcon`, no extra process, no hooks (R5).
+  - **On/off:** `[appearance] tray_icon` (docs/13, default `true`). Added in `ActivateEx` when on; whenever the TIP
+    re-reads a changed config (start of a word, thread focus) it adds or removes the item to match (`sync_tray`),
+    outside any state borrow. Removed in `Deactivate` (which also breaks the button → service reference cycle).
+  - **Icon** `102` ع (Arabic) / `103` A (Latin), Microsoft's black-and-white IME icon style
+    (`res/make_icons.py`); `GetIcon` returns a new icon of `SM_CXSMICON` (×1.25 on the secure desktop). Every mode
+    change (toggle key, Shift tap, click, menu) calls `OnUpdate(ICON|TOOLTIP|TEXT)`.
+  - **Tooltip** names the mode and teaches the switch: "Type3arabi · Arabic (ع) · Ctrl+Space to switch" (the
+    configured toggle; none ⇒ no key part). Arabic UI: «اكتب عربي · عربي (ع) · Ctrl+Space للتبديل».
+  - **Left click** toggles Arabic ⇄ Latin (a word being typed is kept as shown first, like the toggle key).
+  - **Right click** opens a native popup menu (`TrackPopupMenuEx`, `TPM_RETURNCMD`; owner = the thread's focus
+    window, else a temporary invisible popup of ours). One language, chosen from the Windows display language
+    (`GetUserDefaultUILanguage`), never bilingual lines. Arabic ⇒ Arabic labels and right to left through
+    `MFT_RIGHTORDER` on every item, set with `SetMenuItemInfoW` (`AppendMenuW` ignores it). Not combined with
+    `TPM_LAYOUTRTL` or a mirrored owner: each mirrors on its own, and two of them mirror the menu back to left to right
+    (screenshots 2026-12-03, `docs/evidence/tray-menu-{ar,en}-2026-12-03.png`; `T3A_TRAY_UI=ar|en` forces a language
+    for the harness). The items are data (`traymenu.rs`, portable, unit-tested). Layout (docs/05 §6): mode radios
+    (Arabic / Latin, the toggle key on the other mode's row) · Dialect ▸ · Typing ▸ · Diacritics ▸ · Learning ▸ ·
+    Typing shortcuts… (starts Settings with `--page shortcuts`) · Settings… · Hide this icon.
+  - **Setting changes from the menu** are written by the TIP itself: read the newest `config.toml`, change one key,
+    write `config.toml.tip-tmp` and rename (the same `Config::to_toml` the Settings app uses), then apply it to this
+    session at once (a word being typed is kept as shown first); other apps pick it up at their next word (mtime check). Not on the keystroke path (R3).
+    In AppContainer apps and on the secure desktop every item except the mode radios is greyed (no file writes or
+    process starts there, R7).
+  - **Hide this icon** writes `tray_icon = false` and removes the item; Settings → Keyboard shortcuts → Switching
+    turns it back on (docs/05 §6).
+  - The mode is still the text service's own state per thread (each app remembers its own mode, like Microsoft's
+    Japanese IME); the icon always shows the focused app's mode. The global `OPENCLOSE` compartment above stays backlog.
 - Toggle hotkey: `ITfKeystrokeMgr::PreserveKey(tid, GUID_PRESERVED_TOGGLE, TF_PRESERVEDKEY{uVKey, uModifiers}, "Toggle Arabic/Latin")`.
   Default `Ctrl+Space` (`VK_SPACE`, `TF_MOD_CONTROL`). Config accepts `"Ctrl+Space" | "Shift+Space" | "Ctrl+Shift+Space" | "ShiftTap" | "none"`.
   `ShiftTap` = press and release Shift alone within 300 ms with no other key: implemented in the key-up path, not as a preserved key

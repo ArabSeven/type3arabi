@@ -19,6 +19,7 @@ use crate::win::display::{
 use crate::win::dll::{self, add_object, release_object};
 use crate::win::guard::{guard, is_disabled};
 use crate::win::keys::translate_key;
+use crate::win::langbar::{self, ModeButton, TrayOwner};
 use std::cell::{Cell, RefCell};
 use std::mem::ManuallyDrop;
 use std::rc::Rc;
@@ -44,13 +45,14 @@ use windows::Win32::UI::TextServices::{
     ITfDisplayAttributeInfo, ITfDisplayAttributeProvider, ITfDisplayAttributeProvider_Impl,
     ITfDocumentMgr, ITfEditRecord, ITfEditSession, ITfFnConfigure, ITfFnConfigure_Impl,
     ITfFunction_Impl, ITfInsertAtSelection, ITfKeyEventSink, ITfKeyEventSink_Impl, ITfKeystrokeMgr,
-    ITfRange, ITfSource, ITfTextEditSink, ITfTextEditSink_Impl, ITfTextInputProcessor,
-    ITfTextInputProcessorEx, ITfTextInputProcessorEx_Impl, ITfTextInputProcessor_Impl,
-    ITfTextLayoutSink, ITfTextLayoutSink_Impl, ITfThreadFocusSink, ITfThreadFocusSink_Impl,
-    ITfThreadMgr, ITfThreadMgrEventSink, ITfThreadMgrEventSink_Impl, TfLayoutCode,
-    GUID_PROP_ATTRIBUTE, TF_AE_NONE, TF_ANCHOR_END, TF_ANCHOR_START, TF_DEFAULT_SELECTION,
-    TF_ES_ASYNC, TF_ES_READWRITE, TF_ES_SYNC, TF_IAS_QUERYONLY, TF_INVALID_COOKIE, TF_MOD_CONTROL,
-    TF_PRESERVEDKEY, TF_SELECTION, TF_SELECTIONSTYLE, TF_TMAE_SECUREMODE,
+    ITfLangBarItemButton, ITfLangBarItemMgr, ITfRange, ITfSource, ITfTextEditSink,
+    ITfTextEditSink_Impl, ITfTextInputProcessor, ITfTextInputProcessorEx,
+    ITfTextInputProcessorEx_Impl, ITfTextInputProcessor_Impl, ITfTextLayoutSink,
+    ITfTextLayoutSink_Impl, ITfThreadFocusSink, ITfThreadFocusSink_Impl, ITfThreadMgr,
+    ITfThreadMgrEventSink, ITfThreadMgrEventSink_Impl, TfLayoutCode, GUID_PROP_ATTRIBUTE,
+    TF_AE_NONE, TF_ANCHOR_END, TF_ANCHOR_START, TF_DEFAULT_SELECTION, TF_ES_ASYNC, TF_ES_READWRITE,
+    TF_ES_SYNC, TF_IAS_QUERYONLY, TF_INVALID_COOKIE, TF_MOD_CONTROL, TF_PRESERVEDKEY, TF_SELECTION,
+    TF_SELECTIONSTYLE, TF_TMAE_SECUREMODE,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     GetAncestor, GetCursorPos, GetGUIThreadInfo, GetMessageExtraInfo, GetMessageTime, GA_ROOT,
@@ -139,6 +141,39 @@ fn keymap(c: &Config) -> KeyMap {
     )
 }
 
+/// Reload config.toml if it changed on disk since it was read (docs/13). Returns whether the tray switch
+/// changed. Call between words only: the engine settings change with it.
+fn reload_config(s: &mut State) -> bool {
+    let mtime = std::fs::metadata(t3a_paths::config_path())
+        .and_then(|m| m.modified())
+        .ok();
+    if mtime == s.config_mtime {
+        return false;
+    }
+    let (config, mtime) = load_config();
+    let tray = config.tray_icon != s.config.tray_icon;
+    s.keys = keymap(&config);
+    s.session.set_settings(config.to_engine_settings());
+    s.config = config;
+    s.config_mtime = mtime;
+    tray
+}
+
+/// Write `config` to config.toml as Settings does (temp file + rename) and return its new mtime.
+/// Never called in AppContainer apps or on the secure desktop (`TrayOwner::tray_can_write`).
+fn save_config(config: &Config) -> Option<std::time::SystemTime> {
+    let path = t3a_paths::config_path();
+    // Only the folder: `ensure_user_dir` also runs icacls (Settings and the installer do that once).
+    std::fs::create_dir_all(path.parent()?).ok()?;
+    let tmp = path.with_extension("toml.tip-tmp");
+    std::fs::write(&tmp, config.to_toml()).ok()?;
+    if std::fs::rename(&tmp, &path).is_err() {
+        let _ = std::fs::remove_file(&tmp);
+        return None;
+    }
+    std::fs::metadata(&path).and_then(|m| m.modified()).ok()
+}
+
 fn utf16(s: &str) -> Vec<u16> {
     s.encode_utf16().collect()
 }
@@ -204,6 +239,8 @@ pub struct State {
     shift_down: Option<u32>,
     /// Keystroke (context, wParam, lParam, message time) whose scopes were read last.
     scope_stamp: (usize, usize, isize, i32),
+    /// The input-indicator (tray) button while shown (langbar.rs, docs/02 §10).
+    mode_button: Option<ITfLangBarItemButton>,
 }
 
 impl State {
@@ -444,6 +481,7 @@ impl TextService {
                 comp_ctx: None,
                 edit_sink: None,
                 layout_sink: TF_INVALID_COOKIE,
+                mode_button: None,
             }),
             pending: Rc::new(Cell::new(0)),
             terminated: Cell::new(false),
@@ -482,6 +520,7 @@ impl ITfTextInputProcessor_Impl for TextService_Impl {
         // Not `guard`: unadvising sinks and destroying the popup must also happen in passthrough.
         let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             self.finalize_composition();
+            self.remove_tray_button();
             let (tm, tid, c_mgr, c_focus, key_sink, preserved, popup) = {
                 let Ok(mut s) = self.state.try_borrow_mut() else {
                     return Ok(());
@@ -606,6 +645,7 @@ impl ITfTextInputProcessorEx_Impl for TextService_Impl {
                 s.attr_input = atoms.0;
                 s.attr_tashkeel = atoms.1;
             }
+            self.sync_tray();
             Ok(())
         })
     }
@@ -653,6 +693,14 @@ impl ITfThreadMgrEventSink_Impl for TextService_Impl {
 impl ITfThreadFocusSink_Impl for TextService_Impl {
     fn OnSetThreadFocus(&self) -> windows::core::Result<()> {
         let r = guard(Ok(()), || {
+            // Back from Settings or another app's tray menu: pick up config changes (not the key path).
+            let reloaded = self
+                .state
+                .try_borrow_mut()
+                .is_ok_and(|mut s| s.session.is_empty() && reload_config(&mut s));
+            if reloaded {
+                self.sync_tray();
+            }
             self.show_popup();
             Ok(())
         });
@@ -973,7 +1021,7 @@ impl ITfFnConfigure_Impl for TextService_Impl {
             if secure || t3a_paths::is_app_container() {
                 return Err(windows::Win32::Foundation::E_NOTIMPL.into());
             }
-            if open_settings_app() {
+            if open_settings_app(None) {
                 Ok(())
             } else {
                 Err(E_FAIL.into())
@@ -982,9 +1030,75 @@ impl ITfFnConfigure_Impl for TextService_Impl {
     }
 }
 
+// ---------------------------------------------------------------------------------------------
+// The input-indicator button's view of the service (langbar.rs)
+
+impl TrayOwner for TextService_Impl {
+    fn tray_is_arabic(&self) -> bool {
+        self.state
+            .try_borrow()
+            .map(|s| s.arabic_mode)
+            .unwrap_or(true)
+    }
+    fn tray_set_arabic(&self, arabic: bool) {
+        if self.tray_is_arabic() == arabic {
+            return;
+        }
+        // A word being typed is kept as shown before switching (like the toggle key).
+        self.finalize_composition();
+        if let Ok(mut s) = self.state.try_borrow_mut() {
+            s.arabic_mode = arabic;
+        }
+        self.refresh_tray();
+    }
+    fn tray_config(&self) -> Option<(Config, Option<String>)> {
+        let s = self.state.try_borrow().ok()?;
+        let hint = crate::traymenu::toggle_hint(&s.config.mode_toggle);
+        Some((s.config.clone(), hint))
+    }
+    fn tray_can_write(&self) -> bool {
+        self.state.try_borrow().is_ok_and(|s| s.settings_allowed)
+    }
+    fn tray_command(&self, cmd: u32) {
+        if !self.tray_can_write() {
+            return;
+        }
+        // Mouse path, not the key path. Start from the newest file (Settings or another app may have
+        // changed it), change one value, write it, apply it here now; other apps pick it up by mtime.
+        self.finalize_composition();
+        let (mut config, _) = load_config();
+        if !crate::traymenu::apply(cmd, &mut config) {
+            return;
+        }
+        let Some(mtime) = save_config(&config) else {
+            t3a_paths::log_error("tray: could not save the settings");
+            return;
+        };
+        if let Ok(mut s) = self.state.try_borrow_mut() {
+            s.keys = keymap(&config);
+            s.session.set_settings(config.to_engine_settings());
+            s.config = config;
+            s.config_mtime = Some(mtime);
+        }
+        self.sync_tray();
+    }
+    fn tray_open_settings(&self, page: Option<&str>) {
+        if !open_settings_app(page) {
+            t3a_paths::log_error("tray: could not start the Settings app");
+        }
+    }
+    fn tray_secure(&self) -> bool {
+        self.state
+            .try_borrow()
+            .map(|s| s.secure_mode)
+            .unwrap_or(true)
+    }
+}
+
 /// Start the Settings app installed next to this DLL (`<install>\x64\t3a_tip.dll` →
-/// `<install>\Type3arabi Settings.exe`). Runs in the configuring process, never on the key path.
-fn open_settings_app() -> bool {
+/// `<install>\Type3arabi Settings.exe`), on `page` if given (`--page shortcuts`). Runs in the
+/// configuring process, never on the key path.
+fn open_settings_app(page: Option<&str>) -> bool {
     let Some(dll) = dll::dll_path() else {
         return false;
     };
@@ -1009,7 +1123,8 @@ fn open_settings_app() -> bool {
         .encode_utf16()
         .chain(std::iter::once(0))
         .collect();
-    let mut cmd: Vec<u16> = format!("\"{}\"", exe.display())
+    let page = page.map(|p| format!(" --page {p}")).unwrap_or_default();
+    let mut cmd: Vec<u16> = format!("\"{}\"{page}", exe.display())
         .encode_utf16()
         .chain(std::iter::once(0))
         .collect();
@@ -1202,6 +1317,86 @@ impl TextService_Impl {
     fn toggle_mode(&self) {
         if let Ok(mut s) = self.state.try_borrow_mut() {
             s.arabic_mode = !s.arabic_mode;
+        }
+        self.refresh_tray();
+    }
+
+    /// Let the input indicator re-read the mode icon (no state borrow held: it calls GetIcon back).
+    fn refresh_tray(&self) {
+        let button = self
+            .state
+            .try_borrow()
+            .ok()
+            .and_then(|s| s.mode_button.clone());
+        if let Some(b) = button {
+            if let Ok(obj) = b.cast_object_ref::<ModeButton>() {
+                obj.refresh();
+            }
+        }
+    }
+
+    /// Show or remove the tray button to match `appearance.tray_icon` (activation, config reloads).
+    fn sync_tray(&self) {
+        let (want, has, tm) = {
+            let Ok(s) = self.state.try_borrow() else {
+                return;
+            };
+            (
+                s.config.tray_icon,
+                s.mode_button.is_some(),
+                s.thread_mgr.clone(),
+            )
+        };
+        if want == has {
+            return;
+        }
+        if !want {
+            self.remove_tray_button();
+            return;
+        }
+        let Some(tm) = tm else {
+            return;
+        };
+        // Failure only means no tray icon.
+        let Ok(mgr) = tm.cast::<ITfLangBarItemMgr>() else {
+            return;
+        };
+        let b: ITfLangBarItemButton = ModeButton::new(self.to_interface()).into();
+        let Some(item) = langbar::as_item(&b) else {
+            return;
+        };
+        // SAFETY: plain COM call; no state borrow is held.
+        if unsafe { mgr.AddItem(&item) }.is_ok() {
+            if let Ok(mut s) = self.state.try_borrow_mut() {
+                s.mode_button = Some(b);
+                return;
+            }
+            // SAFETY: as above.
+            let _ = unsafe { mgr.RemoveItem(&item) };
+        }
+        if let Ok(obj) = b.cast_object_ref::<ModeButton>() {
+            obj.detach();
+        }
+    }
+
+    fn remove_tray_button(&self) {
+        let (button, tm) = {
+            let Ok(mut s) = self.state.try_borrow_mut() else {
+                return;
+            };
+            (s.mode_button.take(), s.thread_mgr.clone())
+        };
+        let Some(button) = button else {
+            return;
+        };
+        if let Ok(b) = button.cast_object_ref::<ModeButton>() {
+            b.detach(); // breaks the button -> service reference cycle
+        }
+        if let (Some(tm), Some(item)) = (tm, langbar::as_item(&button)) {
+            if let Ok(mgr) = tm.cast::<ITfLangBarItemMgr>() {
+                // SAFETY: plain COM call; no state borrow is held.
+                let _ = unsafe { mgr.RemoveItem(&item) };
+            }
         }
     }
 
@@ -1396,7 +1591,7 @@ impl TextService_Impl {
         if ev == PopupEvent::Settings {
             // Mouse click, not the key path; the button is drawn only where starting a process is allowed.
             let allowed = self.state.try_borrow().is_ok_and(|s| s.settings_allowed);
-            if allowed && !open_settings_app() {
+            if allowed && !open_settings_app(None) {
                 t3a_paths::log_error("popup: could not start the Settings app");
             }
             return;
@@ -1471,6 +1666,7 @@ impl TextService_Impl {
     }
 
     fn push_char(&self, ctx: &ITfContext, ch: InputChar) {
+        let mut tray_changed = false;
         let op = {
             let Ok(mut s) = self.state.try_borrow_mut() else {
                 return;
@@ -1478,16 +1674,7 @@ impl TextService_Impl {
             if s.session.is_empty() {
                 s.anchor = None;
                 // Pick up Settings changes (shortcuts, style) at the start of each word.
-                let mtime = std::fs::metadata(t3a_paths::config_path())
-                    .and_then(|m| m.modified())
-                    .ok();
-                if mtime != s.config_mtime {
-                    let (config, mtime) = load_config();
-                    s.keys = keymap(&config);
-                    s.session.set_settings(config.to_engine_settings());
-                    s.config = config;
-                    s.config_mtime = mtime;
-                }
+                tray_changed = reload_config(&mut s);
                 let prev = s.recent_words.clone();
                 let refs: Vec<&str> = prev.iter().map(String::as_str).collect();
                 s.session.set_context(&refs);
@@ -1505,6 +1692,9 @@ impl TextService_Impl {
             }
             s.preview_op()
         };
+        if tray_changed {
+            self.sync_tray(); // rare: only when Settings changed the tray switch
+        }
         self.run(ctx, op);
     }
 
