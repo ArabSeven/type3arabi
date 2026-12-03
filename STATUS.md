@@ -14,6 +14,8 @@ still needs the Owner's runs. **Next gate: the Owner's manual test of 1.0.0-rc.2
 repository, public unsigned release, SignPath inquiry, signing workflow, Microsoft Store (Owner, 2026-09-25).
 
 ## Work 2026-12-03 (cont.): tray icon (GitHub issue #1) + model 2026120301 — dev-installed, not released
+Dev-installed 2026-12-04 (`scripts/dev-install.ps1`: x64/x86 DLLs = `target	ip` build, model SHA-256 `ee62d19a…a9bb`; the
+script does not ship Settings, so `apps/settings` release exe copied over `Type3arabi Settings.exe` by hand, hashes match).
 Owner (same day): implement a tray option after issue #1 (on by default, can be hidden from the tray itself, mode
 indicator, a decluttered menu of the main settings), rebuild the model now that Khanafer is CC BY 4.0, full regression
 check, then dev-install as the content of 1.1.5. Done (D74, D75; `9b66603`, `2ceb3e7`, `4b74f83` + this commit):
