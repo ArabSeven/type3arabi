@@ -540,6 +540,7 @@ impl<'e> Session<'e> {
                     prev_words: &self.context,
                     user,
                     key: &key,
+                    initial_emph: self.buf.initial_emphatic(),
                 };
                 let res = crate::search::search_trie(&mut self.lattice, &query);
                 self.hyps = res.hyps;
@@ -552,6 +553,7 @@ impl<'e> Session<'e> {
                     self.buf.syms(),
                     p.k_oov_seed_only,
                     None,
+                    self.buf.initial_emphatic(),
                 );
                 let mut s: Vec<Candidate> = self
                     .hyps
@@ -817,6 +819,91 @@ mod tests {
         u.record(&c.key, &c.base, c.rank, true, Some(&l.items[0].base));
         type_word(&mut s, "hala2", &u);
         assert_eq!(s.candidates().items[0].base, want);
+    }
+
+    /// User feedback 2026-12 (Oscar): `7'`, `d'` and a capital `D` did not lead with خ / ض
+    /// (docs/03 §3 step 2a, §4.6). Seed-only engine: the readings come from the rules alone.
+    #[test]
+    fn apostrophe_and_capital_emphatics_lead() {
+        let e = Engine::builtin();
+        let mut s = Session::new(&e, EngineSettings::default());
+        s.set_dialect(fixed_profile(Dialect::Lev));
+        for (latin, want) in [
+            ("7'", "خ"), // U+062E
+            ("3'", "غ"), // U+063A
+            ("6'", "ظ"), // U+0638
+            ("9'", "ض"), // U+0636
+            ("d'", "ض"), // U+0636
+            ("k'", "خ"), // U+062E
+            ("g'", "غ"), // U+063A
+            ("7’", "خ"), // typographic apostrophe folds to '
+            ("D", "ض"),  // U+0636
+            ("T", "ط"),  // U+0637
+            ("S", "ص"),  // U+0635
+            ("H", "ح"),  // U+062D
+            ("Z", "ظ"),  // U+0638
+        ] {
+            s.reset();
+            type_word(&mut s, latin, &NoUser);
+            let l = s.candidates();
+            assert_eq!(l.items[0].base, want, "{latin}: {:?}", texts(l));
+        }
+        // An apostrophe after a digit is never a hamza: no reading splits `7'` into ح + ء.
+        s.reset();
+        type_word(&mut s, "7'alas", &NoUser);
+        let l = s.candidates();
+        assert!(l.items[0].base.starts_with('خ'), "{:?}", texts(l));
+        assert!(l
+            .items
+            .iter()
+            .all(|c| c.kind == CandidateKind::RawLatin || !c.base.starts_with('ح')));
+        // A sentence-case digraph stays a digraph; all caps stays plain.
+        s.reset();
+        type_word(&mut s, "Sh", &NoUser);
+        assert_eq!(s.candidates().items[0].base, "ش");
+        s.reset();
+        type_word(&mut s, "SD", &NoUser);
+        assert_eq!(s.candidates().items[0].base, "سد");
+    }
+
+    /// Stress (2026-12): every token of length ≤ 3 over the letters, digits, capitals and
+    /// apostrophes that carry special meaning never panics, always offers the raw Latin, never
+    /// leaks an apostrophe into Arabic, and gives the same list after Backspace-to-empty + retype.
+    #[test]
+    fn special_symbol_combinations_never_break() {
+        let e = Engine::builtin();
+        let mut s = Session::new(&e, EngineSettings::default());
+        let alphabet: Vec<char> = "adhtszkgy23679'DTSZH’".chars().collect();
+        let mut tokens: Vec<String> = Vec::new();
+        for &a in &alphabet {
+            tokens.push(a.to_string());
+            for &b in &alphabet {
+                tokens.push(format!("{a}{b}"));
+                for &c in &alphabet {
+                    tokens.push(format!("{a}{b}{c}"));
+                }
+            }
+        }
+        for t in &tokens {
+            s.reset();
+            type_word(&mut s, t, &NoUser);
+            let l = s.candidates().clone();
+            assert!(!l.is_empty(), "{t}");
+            assert!(l.items.iter().any(|c| c.kind == CandidateKind::RawLatin));
+            assert!(l.len() <= e.params().max_candidates);
+            for c in &l.items {
+                if c.kind != CandidateKind::RawLatin {
+                    assert!(c.score.is_finite(), "{t}: {c:?}");
+                    assert!(!c.base.contains(['\'', '’']), "{t}: {c:?}");
+                }
+            }
+            for _ in t.chars() {
+                s.pop(&NoUser);
+            }
+            assert!(s.is_empty(), "{t}");
+            type_word(&mut s, t, &NoUser);
+            assert_eq!(s.candidates().items[0].text, l.items[0].text, "{t}");
+        }
     }
 
     /// Regression: an empty sticky word (from a corrupted store) must never become a candidate.

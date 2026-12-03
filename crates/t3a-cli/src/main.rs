@@ -41,8 +41,15 @@ fn load_engine(data_arg: Option<String>) -> Engine {
     if Path::new(&path).exists() {
         match std::fs::read(&path) {
             Ok(bytes) => match Engine::from_bytes(bytes) {
-                Ok(eng) => {
+                Ok(mut eng) => {
                     eprintln!("Loaded engine with lexicon from {path}");
+                    // Development override for parameter sweeps: `T3A_PARAMS="k = v; k2 = v2"`.
+                    if let Ok(over) = std::env::var("T3A_PARAMS") {
+                        let mut p = eng.params().clone();
+                        p.merge_toml(&over.replace(';', "\n"));
+                        eprintln!("params override: {over}");
+                        eng.set_params(p);
+                    }
                     return eng;
                 }
                 Err(e) => eprintln!("Warning: failed to load {path}: {e:?}, using builtin"),

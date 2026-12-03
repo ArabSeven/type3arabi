@@ -542,6 +542,7 @@ mod tests {
             b.syms(),
             10,
             None,
+            None,
         );
         let h = hyps
             .iter()

@@ -39,7 +39,12 @@ Per character, in order:
 1. **Accented Latin → base**: `à â ä → a`, `é è ê ë → e`, `î ï → i`, `ô ö → o`, `ù û ü → u`, `ç → s`, `ñ → n`. Others unchanged.
 2. **Case**: letters are stored lowercase, but uppercase `T S D Z H` become the *emphatic symbols*
    `Ŧ Ş Đ Ẓ Ḥ` (internal code points, never shown) **unless** (a) it is the first letter of the token,
-   or (b) the token is entirely uppercase. Case (a)/(b) are decided lazily: when the 2nd character arrives,
+   or (b) the token is entirely uppercase.
+   **2a (2026-12, user feedback).** A token-initial capital `T S D Z H` (case a, not case b) is ambiguous:
+   sentence case (`Salam`) or the emphatic letter (`Sout` = صوت, `D` = ض). The symbol is stored lowercase
+   and `LatinBuffer::initial_emphatic` reports it; the search blends the rules of the first chunk:
+   `P = w · P(emphatic chunk) + (1 − w) · P(plain chunk)`, `w = p_initial_emphatic` (0.8). When the emphatic
+   chunk has no rules (`Sh`), the plain rules stand (a sentence-case digraph). Case (a)/(b) are decided lazily: when the 2nd character arrives,
    if the whole token so far is uppercase, re-normalize it to lowercase; the first char is always lowercase.
    Emphatic symbols have their own rules (`T→ط 0.8`), and the seed file maps them; lowercase fallbacks exist.
 3. **Literal digits** (`literal_digit = true`, from the numpad) are kept as digits but flagged; any flagged
@@ -91,7 +96,22 @@ append `ا` (wāw al-jamāʿa: `katabou → كتبوا`) with `lp = ln params.p_
 ### 4.5 Seed
 `data/seed/mappings.tsv` is the hand-authored prior (human-reviewed). The pipeline's EM stage uses it
 as the Dirichlet prior and initial alignment model, then emits the trained table into the data file.
-The engine never reads the TSV at runtime except in `t3a-cli --seed-only` mode (bootstrap before M2).
+The engine never reads the TSV for its rules at runtime except in `t3a-cli --seed-only` mode (bootstrap
+before M2) — with one exception (2026-12): seed chunks that the data file's trained table does not
+contain (new conventions such as `d'`) keep their seed rows, and the lone apostrophe always uses the
+seed's hamza rows (§4.6). The seed is compiled into the engine, so this needs no data rebuild.
+
+### 4.6 Apostrophes and digraphs (`segment.rs`, 2026-12 user feedback)
+An apostrophe marks the dotted/emphatic letter: `3'` غ, `7'` خ, `6'` ظ, `9'` ض, `d'` ض/ذ, `t'` ث/ط, `s'` ص/ش,
+`z'` ظ/ذ, `h'` خ/ح, `k'` خ, `g'` غ, `T'` ظ, `S'` ض, `H'` خ (seed rows). Rules for segmentation:
+1. **After a digit the apostrophe is bound** to it: no path may cut between `7` and `'` (so `7'` is never
+   ح + ء). The same holds when the whole token is a letter + `'` (`d'` alone) or exactly a consonant
+   digraph with a rule (`th`, `sh`, `kh`, `gh`, `dh` alone).
+2. **After a letter it may also be a hamza** (`mas'oul` = مسؤول, `is'al` = اسأل): the cut is allowed but
+   pays `ln p_digraph_split`, like reading `th` as ت + ه or `sh` as س + ه (`ashal` = أسهل stays possible).
+3. **A lone apostrophe** is a hamza sign or ع only: ء, ع, and medially the seats ؤ ئ أ (`su'al` = سؤال,
+   `ra'is` = رئيس). Trained tables also learned ض, ظ, ل … for it (split `9'`/`6'` alignments); those
+   rows are ignored.
 
 ## 5. Search (`search.rs`)
 
@@ -233,7 +253,9 @@ open-addressing table of `(fingerprint: u32, q: u8, order: u8)`; `≤ 600k` entr
 1. Gather candidates: phrase(s), exact words (≤ 12), completions (≤ 2), custom words, OOV (≤ 2), number.
 2. Score (§7). Map each to its **display string** (§10). Deduplicate by display string, keeping the max score
    (and the "best" kind: Exact > Custom > Phrase > Completion > Oov).
-3. Sort by score, descending.
+3. Sort by score, descending. Lexicon words come before OOV readings and completions, **except** that
+   an OOV reading whose score beats the best word by `oov_lead_margin` (9.0) leads the list (2026-12:
+   `d'` → ض instead of the rare lexicon entry دع; tuned on dev splits, +2.0 pt top-1).
 4. **Sticky last choice**: if learning is readable and the user model has `last_choice(L) = w` with
    `count ≥ 1` and `neg(L,w) == 0` after that choice → move `w` to rank 1.
 5. Phrase `default=1` → rank 1 (after sticky), `default=0` → rank 2.
@@ -404,6 +426,9 @@ base: Range<u32>, kind, score, word_id }` (the current `String` fields allocate;
 | `user_half_life_days` | 90 | §9.2 |
 | `lambda_{tm,lm,ctx,usr,chr}` | 1.0 / 0.8 / 0.6 / 1.5 / 0.35 | §7.1 |
 | `max_candidates` | 21 | §8 |
+| `p_initial_emphatic` | 0.8 | §3 step 2a |
+| `p_digraph_split` | 0.5 | §4.6 |
+| `oov_lead_margin` | 9.0 | §8 step 3 |
 
 ## 13. Debuggability
 `t3a-cli explain "<arabizi>"` prints, per candidate: alignment (`7|a|b|i|b|i` → `ح|ε|ب|ي|ب|ي`), each

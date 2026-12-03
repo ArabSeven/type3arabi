@@ -32,6 +32,15 @@ pub struct EngineParams {
     pub max_candidates: usize,
     /// Longest Latin buffer the engine accepts for one word.
     pub max_buffer: usize,
+    /// Share of the emphatic reading for a token-initial capital `T S D Z H` (docs/03 §3 step 2a):
+    /// the rest goes to the plain (sentence-case) reading.
+    pub p_initial_emphatic: f32,
+    /// Probability of reading a consonant digraph (`th`, `sh`, `kh`, `gh`, `dh`) as two letters
+    /// (docs/03 §4.6): `th` → ته pays `ln p_digraph_split` against `th` → ث.
+    pub p_digraph_split: f32,
+    /// An unconstrained (OOV) reading leads the list when it beats the best lexicon word by at least
+    /// this margin (docs/03 §8). Off when infinite.
+    pub oov_lead_margin: f32,
 }
 
 impl Default for EngineParams {
@@ -64,6 +73,9 @@ impl Default for EngineParams {
             lambda_chr: 0.35,
             max_candidates: 21,
             max_buffer: 48,
+            p_initial_emphatic: 0.8,
+            p_digraph_split: 0.5,
+            oov_lead_margin: 9.0,
         }
     }
 }
@@ -187,6 +199,21 @@ impl EngineParams {
                     "max_candidates" => {
                         if let Ok(val) = v.parse() {
                             self.max_candidates = val;
+                        }
+                    }
+                    "p_initial_emphatic" => {
+                        if let Ok(val) = v.parse() {
+                            self.p_initial_emphatic = val;
+                        }
+                    }
+                    "p_digraph_split" => {
+                        if let Ok(val) = v.parse() {
+                            self.p_digraph_split = val;
+                        }
+                    }
+                    "oov_lead_margin" => {
+                        if let Ok(val) = v.parse() {
+                            self.oov_lead_margin = val;
                         }
                     }
                     _ => {}

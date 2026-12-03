@@ -190,6 +190,64 @@ fn gemination_rules(
         .collect()
 }
 
+/// Everything the lattice needs to look up rules for a chunk.
+struct RuleCtx<'a> {
+    chunks: &'a [t3a_data::Chunk],
+    rules: &'a [t3a_data::Rule],
+    seed: &'a SeedTables,
+    pi: &'a Posterior,
+    params: &'a EngineParams,
+    initial_emph: Option<char>,
+}
+
+impl RuleCtx<'_> {
+    /// True if the Latin chunk has rules (compiled or seed).
+    fn known(&self, chunk: &[char]) -> bool {
+        let bytes: Vec<u8> = chunk
+            .iter()
+            .map(|&c| crate::normalize::emphatic_symbol(c).unwrap_or(c) as u8)
+            .collect();
+        self.seed.has_chunk(chunk) || find_chunk(self.chunks, &bytes).is_some()
+    }
+
+    /// Rules of `chunk_syms` starting at `start` (docs/03 §4, §4.6): compiled/seed rules plus
+    /// gemination, the lone-apostrophe filter, and the initial-capital blend.
+    fn rules_at(&self, chunk_syms: &[char], start: usize, pos: u8) -> Vec<EffRule> {
+        let get = |c: &[char]| {
+            // A lone apostrophe uses the seed's hamza readings (`SeedTables::load_binary_rules`).
+            let mut r = if c == ['\''] {
+                self.seed.effective(c, pos, self.pi)
+            } else {
+                chunk_rules(self.chunks, self.rules, self.seed, c, pos, self.pi)
+            };
+            r.extend(gemination_rules(
+                self.chunks,
+                self.rules,
+                self.seed,
+                c,
+                pos,
+                self.pi,
+                self.params,
+            ));
+            crate::segment::filter_lone_apostrophe(c, &mut r);
+            r
+        };
+        let plain = get(chunk_syms);
+        match self.initial_emph {
+            Some(e) if start == 0 => {
+                let mut emph_chunk = chunk_syms.to_vec();
+                emph_chunk[0] = e;
+                crate::segment::blend_initial(
+                    plain,
+                    get(&emph_chunk),
+                    self.params.p_initial_emphatic,
+                )
+            }
+            _ => plain,
+        }
+    }
+}
+
 /// Reading a doubled consonant as two separate letters pays `ln(1 − p_gem)` (docs/03 §4.3): applied
 /// when this single-symbol step repeats the previous step's Latin and Arabic.
 fn double_penalty(
@@ -212,6 +270,15 @@ fn double_penalty(
     } else {
         0.0
     }
+}
+
+/// Digraph-split penalty (docs/03 §4.6) of this step given the previous edge.
+fn split_penalty(arena: &[BackEdge], back: u32, chunk_syms: &[char], ctx: &RuleCtx<'_>) -> f32 {
+    arena.get(back as usize).map_or(0.0, |prev| {
+        crate::segment::digraph_split_lp(&prev.latin, chunk_syms, ctx.params.p_digraph_split, |c| {
+            ctx.known(c)
+        })
+    })
 }
 
 /// Spelling key that ignores the hamza seat on alef (أ إ آ → ا). Arabizi never encodes it.
@@ -314,6 +381,8 @@ pub struct SearchQuery<'a> {
     pub prev_words: &'a [String],
     pub user: &'a dyn UserScorer,
     pub key: &'a str,
+    /// Emphatic symbol of a token-initial capital (`LatinBuffer::initial_emphatic`).
+    pub initial_emph: Option<char>,
 }
 
 /// Run full trie search over `syms`.
@@ -348,6 +417,15 @@ pub fn search_trie(lattice: &mut TrieLattice, query: &SearchQuery<'_>) -> Search
     };
     let chunks = data.chunks().unwrap_or(&[]);
     let rules = data.rules().unwrap_or(&[]);
+    let ctx = RuleCtx {
+        chunks,
+        rules,
+        seed,
+        pi,
+        params,
+        initial_emph: query.initial_emph,
+    };
+    let known = |c: &[char]| ctx.known(c);
 
     let n = syms.len();
     if n == 0 {
@@ -382,11 +460,10 @@ pub fn search_trie(lattice: &mut TrieLattice, query: &SearchQuery<'_>) -> Search
             let start = col_idx - k;
             let chunk_syms = &syms[start..col_idx];
             let pos = if start == 0 { POS_I } else { POS_M };
-
-            let mut eff_rules = chunk_rules(chunks, rules, seed, chunk_syms, pos, pi);
-            eff_rules.extend(gemination_rules(
-                chunks, rules, seed, chunk_syms, pos, pi, params,
-            ));
+            if !crate::segment::chunk_allowed(syms, start, col_idx, known) {
+                continue;
+            }
+            let eff_rules = ctx.rules_at(chunk_syms, start, pos);
 
             for state in &lattice.columns[start].states {
                 for r in &eff_rules {
@@ -403,7 +480,8 @@ pub fn search_trie(lattice: &mut TrieLattice, query: &SearchQuery<'_>) -> Search
                                         chunk_syms,
                                         r,
                                         params,
-                                    ));
+                                    )
+                                    + split_penalty(&lattice.arena, state.back, chunk_syms, &ctx));
                         let h = params.lambda_lm * dequantize_lp(node_ref.max_q);
 
                         // Back edge
@@ -462,11 +540,10 @@ pub fn search_trie(lattice: &mut TrieLattice, query: &SearchQuery<'_>) -> Search
         let start = n - k;
         let chunk_syms = &syms[start..n];
         let pos = if start == 0 { POS_I | POS_F } else { POS_F };
-
-        let mut eff_rules = chunk_rules(chunks, rules, seed, chunk_syms, pos, pi);
-        eff_rules.extend(gemination_rules(
-            chunks, rules, seed, chunk_syms, pos, pi, params,
-        ));
+        if !crate::segment::chunk_allowed(syms, start, n, known) {
+            continue;
+        }
+        let eff_rules = ctx.rules_at(chunk_syms, start, pos);
         if let Some(col_start) = lattice.columns.get(start) {
             for state in &col_start.states {
                 for r in &eff_rules {
@@ -482,6 +559,12 @@ pub fn search_trie(lattice: &mut TrieLattice, query: &SearchQuery<'_>) -> Search
                                             chunk_syms,
                                             r,
                                             params,
+                                        )
+                                        + split_penalty(
+                                            &lattice.arena,
+                                            state.back,
+                                            chunk_syms,
+                                            &ctx,
                                         ));
                             let back_idx = lattice.arena.len() as u32;
                             lattice.arena.push(BackEdge {
@@ -671,7 +754,15 @@ pub fn search_trie(lattice: &mut TrieLattice, query: &SearchQuery<'_>) -> Search
 
     // OOV candidates (unconstrained beam)
     let chlm = data.chlm().ok().and_then(crate::charlm::CharLm::new);
-    let oov_hyps = oov::search(seed, params, pi, syms, params.k_oov + 2, chlm.as_ref());
+    let oov_hyps = oov::search(
+        seed,
+        params,
+        pi,
+        syms,
+        params.k_oov + 2,
+        chlm.as_ref(),
+        query.initial_emph,
+    );
     let mut oov_cands = Vec::new();
     for h in oov_hyps {
         let base = alphabet::decode(&h.letters);
@@ -695,8 +786,21 @@ pub fn search_trie(lattice: &mut TrieLattice, query: &SearchQuery<'_>) -> Search
         }
     }
 
-    // Assemble final candidates: exact lexicon > exact OOV > completions
-    let mut all = scored_exact;
+    // Assemble final candidates: exact lexicon > exact OOV > completions. An OOV reading leads
+    // when it beats the best word by `oov_lead_margin` (docs/03 §8).
+    let best_word = scored_exact.first().map(|c| c.score);
+    let lead: Vec<Candidate> = match best_word {
+        Some(b) => {
+            let (lead, rest): (Vec<_>, Vec<_>) = oov_cands
+                .into_iter()
+                .partition(|c| c.score >= b + params.oov_lead_margin);
+            oov_cands = rest;
+            lead
+        }
+        None => Vec::new(),
+    };
+    let mut all = lead;
+    all.extend(scored_exact);
     all.extend(oov_cands);
     all.extend(completions);
 

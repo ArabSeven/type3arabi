@@ -281,6 +281,21 @@ gh	ق	0.08	*	*	-
 9	ق	0.85	*	MAG	-	Darija 9 = ق (n9ra = نقرا)
 9	ص	0.15	*	MAG	-	Darija 9 = ق (n9ra = نقرا)
 9'	ض	1.00	*	*	-	
+d'	ض	0.70	*	*	-	apostrophe marks the dotted/emphatic letter (docs/03 §4.6)
+d'	ذ	0.30	*	*	-	
+t'	ث	0.55	*	*	-	
+t'	ط	0.45	*	*	-	
+s'	ص	0.60	*	*	-	
+s'	ش	0.40	*	*	-	
+z'	ظ	0.60	*	*	-	
+z'	ذ	0.40	*	*	-	
+h'	خ	0.70	*	*	-	
+h'	ح	0.30	*	*	-	
+k'	خ	1.00	*	*	-	
+g'	غ	1.00	*	*	-	
+T'	ظ	1.00	*	*	-	dotted ط, like 6'
+S'	ض	1.00	*	*	-	dotted ص, like 9'
+H'	خ	1.00	*	*	-	dotted ح, like 7'
 f	ف	1.00	*	*	-	
 v	ف	0.60	*	*	-	
 v	ڤ	0.40	*	*	-	
@@ -320,8 +335,13 @@ c	س	0.30	*	*	-
 c	ش	0.20	*	*	-	
 w	و	1.00	*	*	-	
 y	ي	1.00	*	*	-	
-'	ء	0.65	*	*	-	bare apostrophe (after 3/7/6/9 it forms its own chunk)
-'	ع	0.35	*	*	-	bare apostrophe (after 3/7/6/9 it forms its own chunk)
+'	ء	0.65	*	*	-	bare apostrophe: a hamza sign or ع (after 3/7/6/9, d/t/s/z/h/k/g it modifies that letter)
+'	ع	0.35	*	*	-	
+'	ء	0.35	M	*	-	medial hamza takes a seat: su'al = سؤال, mas'oul = مسؤول, ra'is = رئيس
+'	ؤ	0.20	M	*	-	
+'	ئ	0.20	M	*	-	
+'	أ	0.10	M	*	-	
+'	ع	0.15	M	*	-	
 el	ال	0.85	I	*	ARTICLE	
 el	إل	0.15	I	*	ARTICLE	
 al	ال	0.90	I	*	ARTICLE	

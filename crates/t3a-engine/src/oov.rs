@@ -118,6 +118,7 @@ pub fn search(
     syms: &[char],
     k: usize,
     lm: Option<&CharLm>,
+    initial_emph: Option<char>,
 ) -> Vec<Hyp> {
     let lc = if lm.is_some() { params.lambda_chr } else { 0.0 };
     let n = syms.len();
@@ -135,6 +136,7 @@ pub fn search(
         steps: Vec::new(),
     });
     let double_penalty = (1.0 - params.p_gem).max(1e-6).ln();
+    let known = |c: &[char]| seed.has_chunk(c);
 
     for j in 0..n {
         prune(&mut cols[j], beam, lc);
@@ -142,9 +144,29 @@ pub fn search(
         for len in 1..=max_chunk.min(n - j) {
             let end = j + len;
             let chunk = &syms[j..end];
+            if !crate::segment::chunk_allowed(syms, j, end, known) {
+                continue;
+            }
             let rules = cache
                 .entry((j, end))
-                .or_insert_with(|| rules_for(seed, params, pi, chunk, pos_set(j, end, n)))
+                .or_insert_with(|| {
+                    let pos = pos_set(j, end, n);
+                    let mut plain = rules_for(seed, params, pi, chunk, pos);
+                    crate::segment::filter_lone_apostrophe(chunk, &mut plain);
+                    match initial_emph {
+                        Some(e) if j == 0 => {
+                            let mut ec = chunk.to_vec();
+                            ec[0] = e;
+                            let emph = if seed.has_chunk(&ec) {
+                                rules_for(seed, params, pi, &ec, pos)
+                            } else {
+                                Vec::new()
+                            };
+                            crate::segment::blend_initial(plain, emph, params.p_initial_emphatic)
+                        }
+                        _ => plain,
+                    }
+                })
                 .clone();
             if rules.is_empty() {
                 continue;
@@ -152,6 +174,14 @@ pub fn search(
             for h in &current {
                 for r in &rules {
                     let mut score = h.score + r.lp;
+                    if let Some(prev) = h.steps.last() {
+                        score += crate::segment::digraph_split_lp(
+                            &prev.latin,
+                            chunk,
+                            params.p_digraph_split,
+                            known,
+                        );
+                    }
                     // Two separate transitions of the same consonant to the same letter: the gemination
                     // reading is preferred, so the two-letter reading pays ln(1 - p_gem) (docs/03 §4.3).
                     if let Some(prev) = h.steps.last() {
@@ -251,6 +281,7 @@ mod tests {
             b.syms(),
             k,
             None,
+            b.initial_emphatic(),
         )
         .iter()
         .map(|h| decode(&h.letters))

@@ -27,6 +27,7 @@ pub mod oov;
 pub mod params;
 pub mod search;
 pub mod seed;
+pub mod segment;
 pub mod session;
 pub mod store;
 pub mod tashkeel;

@@ -202,9 +202,10 @@ impl SeedTables {
     pub fn load_binary_rules(&mut self, chunks: &[t3a_data::Chunk], rules: &[t3a_data::Rule]) {
         let mut rows = Vec::with_capacity(rules.len());
         for ch in chunks {
+            // Compiled chunks store emphatics as ASCII capitals; the engine's symbols are internal.
             let latin: Vec<char> = ch.latin[..(ch.len as usize).min(4)]
                 .iter()
-                .map(|&b| b as char)
+                .map(|&b| emphatic_symbol(b as char).unwrap_or(b as char))
                 .collect();
             if latin.is_empty() {
                 continue;
@@ -243,6 +244,19 @@ impl SeedTables {
             }
         }
         if !rows.is_empty() {
+            // Seed chunks the trained table does not know (new conventions such as `d'`, docs/03
+            // §4.6) keep their seed rows; every chunk the data has is the data's alone.
+            // The lone apostrophe always keeps the seed's hamza readings: trained tables learned it
+            // as ض, ظ, ل … from split `9'`/`6'` alignments.
+            rows.retain(|r| r.latin != ['\'']);
+            let trained: std::collections::HashSet<Vec<char>> =
+                rows.iter().map(|r| r.latin.clone()).collect();
+            rows.extend(
+                self.rules
+                    .iter()
+                    .filter(|r| !trained.contains(&r.latin))
+                    .cloned(),
+            );
             self.rules = rows;
             self.index();
         }

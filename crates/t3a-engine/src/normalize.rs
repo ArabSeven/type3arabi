@@ -146,6 +146,23 @@ impl LatinBuffer {
             .collect()
     }
 
+    /// The emphatic symbol for a token-initial capital `T S D Z H` (docs/03 §3 step 2a). The first
+    /// letter is stored lowercase because a capital there may only be sentence case (`Salam`), but it
+    /// may also be the emphatic letter (`Sout` = صوت, `D` = ض): the search offers both readings.
+    /// `None` when the first character is not such a capital or the token is all caps.
+    pub fn initial_emphatic(&self) -> Option<char> {
+        let first = fold(self.raw.first()?.ch);
+        let e = emphatic_symbol(first)?;
+        let letters: Vec<char> = self
+            .raw
+            .iter()
+            .map(|c| fold(c.ch))
+            .filter(|c| c.is_ascii_alphabetic())
+            .collect();
+        let all_upper = letters.len() >= 2 && letters.iter().all(|c| c.is_ascii_uppercase());
+        (!all_upper).then_some(e)
+    }
+
     /// Token is a number: all digits, or contains a literal (numpad) digit (docs/03 §6.1).
     pub fn is_number(&self) -> bool {
         !self.raw.is_empty()
