@@ -17,6 +17,7 @@ Every release's data file records the exact sources it was built from (its `META
 |---|---|---|
 | [FineWeb-2 (HuggingFaceFW/fineweb-2), Arabic-script subsets](https://huggingface.co/datasets/HuggingFaceFW/fineweb-2) | ODC-By-1.0 (also subject to Common Crawl terms of use) | lexicon, lm, charlm, diac |
 | Type3arabi golden set (native-speaker typing, docs/04 §8) | CC0-1.0 (contributor agreement) | rules, tuning, eval |
+| [akhanafer/arabic-to-arabizi](https://huggingface.co/datasets/akhanafer/arabic-to-arabizi) | CC-BY-4.0 (dataset card YAML `license: cc-by-4.0`, added 2026-09-26; verified 2026-12-03) | rules, tuning, eval |
 | [Darija Open Dataset (DODa)](https://github.com/darija-open-dataset/dataset) | CC-BY-NC-4.0 (repository LICENSE, verified 2026-09-24) | rules, tuning, eval |
 | [ArabiziKit library, rule tables and benchmark code](https://github.com/rb2625/arabizi-kit) | MIT | reference |
 | [rabeeeehh/arabizi-kit-corpus (LLM-annotated Arabizi sentences)](https://huggingface.co/datasets/rabeeeehh/arabizi-kit-corpus) | MIT (dataset card, verified 2026-09-24) | rules, tuning, eval |
@@ -25,15 +26,24 @@ Every release's data file records the exact sources it was built from (its `META
 | [TArC — Tunisian Arabish Corpus (Gugliotta & Dinarelli)](https://github.com/eligugliotta/tarc) | CC-BY-NC-SA-4.0 (README, verified 2026-09-24) | rules, tuning, eval |
 | [UBC-NLP/nilechat-arabizi-mor (synthetic Moroccan Arabizi)](https://huggingface.co/datasets/UBC-NLP/nilechat-arabizi-mor) | CC-BY-NC-4.0 (dataset card, verified 2026-09-24) | rules |
 | [ilias-brh/english-darija-arabizi-sentence-pairs (Moroccan Arabizi, no Arabic script)](https://huggingface.co/datasets/ilias-brh/english-darija-arabizi-sentence-pairs) | CC-BY-NC-SA-4.0 (dataset card, verified 2026-09-24) | rules |
+| [Shami Dialect Corpus (SDC): Levantine social-media/blog text (Abu Kwaik et al., LREC 2018)](https://github.com/GU-CLASP/shami-corpus) | Apache-2.0 (repository LICENSE; the LREC 2018 paper points to this repository as the corpus release). Verified 2026-12-03. | lexicon, lm, charlm |
+| [UFAL Parallel Corpus of North Levantine 1.0 (Sellat, Zemánek et al., Charles University)](http://hdl.handle.net/11234/1-5033) | CC-BY-NC-SA-4.0 (LINDAT record dc.rights, verified 2026-12-03) | lexicon, lm, charlm |
+| [AraDiCE (QCRI): Egyptian and Levantine post-edited translations of LLM benchmarks](https://huggingface.co/collections/QCRI/aradice-6727765839bf89aa78e9f132) | CC-BY-NC-SA-4.0 (dataset cards QCRI/AraDiCE, AraDICE-ArabicMMLU-egy/-lev, -PIQA, -WinoGrande, -TruthfulQA; verified 2026-12-03) | lm |
+| [MASC — Massive Arabic Speech Corpus (Al-Fetyani et al., IEEE SLT 2022): transcripts only](https://ieee-dataport.org/open-access/massive-arabic-speech-corpus-masc) | CC-BY-4.0 (IEEE DataPort page, verified 2026-12-03; one HF mirror wrongly tags CC BY-NC) | lm |
+| [Daved-Andreh/arabizi data/lexicon.json (hand-curated Arabic -> Arabizi spellings)](https://github.com/Daved-Andreh/arabizi) | MIT (repository LICENSE, 'Copyright (c) 2026 arabizi contributors'; verified 2026-12-03) | reference |
 
 ### Citations
 
+- Ali Khanafer. Arabic to Arabizi Dataset. Hugging Face Datasets (akhanafer/arabic-to-arabizi).
 - Darija Open Dataset (DODa). A Collaborative Open-Source Dataset for the Moroccan Darija Dialect.
 - Rabeeh. ArabiziKit Corpus: LLM-Annotated Arabizi Sentences. Hugging Face Datasets (rabeeeehh/arabizi-kit-corpus).
 - UBC-NLP. NileChat Arabizi-EGY: Synthetic Arabizi Transliterations. Hugging Face Datasets (UBC-NLP/nilechat-arabizi-egy).
 - Elisa Gugliotta and Marco Dinarelli. TArC: Incrementally and Semi-Automatically Collecting a Tunisian Arabish Corpus. LREC 2020.
 - UBC-NLP. NileChat Arabizi-MOR. Hugging Face Datasets (UBC-NLP/nilechat-arabizi-mor).
 - ilias-brh. English-Darija Arabizi sentence pairs. Hugging Face Datasets.
+- Kathrein Abu Kwaik, Motaz Saad, Stergios Chatzikyriakidis, Simon Dobnik. Shami: A Corpus of Levantine Arabic Dialects. LREC 2018.
+- Hashem Sellat, Petr Zemánek et al. UFAL Parallel Corpus of North Levantine 1.0. LINDAT/CLARIAH-CZ digital library, Charles University, http://hdl.handle.net/11234/1-5033 (full author list: see the record).
+- QCRI. AraDiCE: Benchmarks for Dialectal and Cultural Capabilities in LLMs (see the dataset cards for the paper citation).
 
 ## Used while the rights holder's reply is pending (see below)
 
@@ -46,12 +56,10 @@ it and the next release ships the rebuilt model.
 | Dataset | License | Used for | Status |
 |---|---|---|---|
 | [Arabizi-Arabic parallel corpus, Jordanian (Talafha, Abu Ammar, Al-Ayyoub 2021, 'Atar')](https://github.com/bashartalafha/Arabizi-Transliteration) | unstated (published for public use with a citation request; no license text) | rules, tuning | permission requested 2026-09-24 (email to the authors) |
-| [akhanafer/arabic-to-arabizi](https://huggingface.co/datasets/akhanafer/arabic-to-arabizi) | unstated (public dataset, empty dataset card) | rules, tuning | permission requested 2026-09-25 (Hugging Face discussion #2) |
 
 ### Citations
 
 - Bashar Talafha, Analle Abu Ammar and Mahmoud Al-Ayyoub. Atar: Attention-based LSTM for Arabizi Transliteration. International Journal of Electrical and Computer Engineering (IJECE), June 2021.
-- Ali Khanafer. Arabic to Arabizi Dataset. Hugging Face Datasets (akhanafer/arabic-to-arabizi).
 
 ## Awaiting the rights holder's permission (development builds only)
 
@@ -63,6 +71,8 @@ it and the next release ships the rebuilt model.
 - [arbml/Arabizi_Transliteration](https://huggingface.co/datasets/arbml/Arabizi_Transliteration) — unstated (check dataset card and upstream origin)
 - [SenZi — Lebanese Arabizi sentiment lexicon and corpus](https://github.com/NNLP-IL/Arabic-Resources) — unstated
 - [Maknuune — Palestinian Arabic lexicon (diacritized, phonological transcriptions)](https://github.com/NNLP-IL/Arabic-Resources) — CC-BY-SA-4.0
+- [VARabiziLex + VARabiziCues (Keleg et al., Findings of EMNLP 2026; arXiv 2608.02555)](https://huggingface.co/collections/VARabi/romanized-arabic-across-dialects) — unstated for the data (HF cards VARabi/VARabiziLex and VARabi/VARabiziCues have no license; GitHub AMR-KELEG/arabizi-across-dialects has no LICENSE; CC BY 4.0 covers only the arXiv article). Checked 2026-12-03.
+- [UD Maghrebi Arabic-French Arabizi treebank (NArabizi, Seddah et al. 2020)](https://github.com/UniversalDependencies/UD_Maghrebi_Arabic_French-Arabizi) — CC-BY-SA-4.0 (LICENSE.txt, verified 2026-12-03)
 
 ## Pending a project decision (not used)
 
@@ -75,4 +85,6 @@ it and the next release ships the rebuilt model.
 - [Arabic + Egyptian Arabic Wikipedia dumps](https://dumps.wikimedia.org/) — CC-BY-SA-4.0
 - [BOLT Egyptian Arabic SMS/Chat and Transliteration (LDC2017T07)](https://catalog.ldc.upenn.edu/LDC2017T07) — LDC license (paid, non-redistributable)
 - [MADAR parallel dialect corpus (25 cities)](https://camel.abudhabi.nyu.edu/madar-parallel-corpus/) — research license
-- [Romanized Arabic Across Dialects (arXiv 2608.02555): Arabic ↔ multiple Arabizi, 5 dialects](https://arxiv.org/abs/2608.02555) — CC-BY-4.0 (paper states); dataset not yet released
+- [hermitdave/FrequencyWords, Arabic (OpenSubtitles 2018 word frequencies)](https://github.com/hermitdave/FrequencyWords) — repo MIT, but the word lists are derived from OpenSubtitles and documented downstream as CC BY-SA 4.0
+- [AMR-KELEG/Franco-Arabic-Transliterator (rule-based, with lexicon)](https://github.com/AMR-KELEG/Franco-Arabic-Transliterator) — GPL-3.0 (repository LICENSE, verified 2026-12-03)
+- [factlogic/iraqi-arabic-dialect-corpus-v2](https://huggingface.co/datasets/factlogic/iraqi-arabic-dialect-corpus-v2) — CC-BY-NC-4.0 for the compilation only; per-row licenses: 97% YouTube comments / Telegram messages (not openly licensed), 23.5k FineWeb-2 paragraphs, 243 CC BY rows (verified 2026-12-03)
