@@ -110,6 +110,11 @@ def write_sources_used(rule_sources: set[str]) -> None:
     rows = []
     if (RAW_DIR / "fineweb2").exists():
         rows.append(("fineweb2", "lexicon,lm,charlm,diac"))
+    # Extra Arabic text the normalize stage used (norm/text_sources.tsv: group, id).
+    text = PIPELINE_DATA / "norm" / "text_sources.tsv"
+    if text.exists():
+        for sid in sorted({ln.split("\t")[1] for ln in text.read_text(encoding="utf-8").splitlines() if "\t" in ln}):
+            rows.append((sid, "lexicon,lm,charlm"))
     for sid in sorted(rule_sources):
         rows.append((sid, "rules,tuning"))
     out = PIPELINE_DATA / "out" / "sources_used.tsv"

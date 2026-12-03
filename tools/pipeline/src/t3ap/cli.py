@@ -30,7 +30,7 @@ def cmd_all(args):
     code = fetch.run(mode=args.mode)
     if code != 0:
         return code
-    code = normalize.run()
+    code = normalize.run(mode=args.mode, exclude_nc=args.exclude_nc, exclude_provisional=args.exclude_provisional)
     if code != 0:
         return code
     code = count.run()
@@ -93,7 +93,7 @@ def main(argv=None):
     elif args.cmd == "fetch":
         return fetch.run(mode=args.mode, only=args.only)
     elif args.cmd == "normalize":
-        return normalize.run()
+        return normalize.run(mode=args.mode, exclude_nc=args.exclude_nc, exclude_provisional=args.exclude_provisional)
     elif args.cmd == "count":
         return count.run()
     elif args.cmd == "lexicon":

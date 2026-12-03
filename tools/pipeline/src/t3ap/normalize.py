@@ -7,7 +7,9 @@ NFC -> drop tatweel/joiners/bidi/Quranic marks, map letter variants (arabic.py t
 their marked form into `marked.tsv` (input of the diac stage). Lines containing an explicit term from
 data/seed/no_complete.tsv (drop:/prefix:) are skipped.
 
-Sources: FineWeb-2 only (the only approved/internal source with the `lexicon`/`lm` role that is fetched).
+Sources: FineWeb-2 (raw/fineweb2/<group>.*.txt) plus every fetched `mono_arabic` source the registry allows for
+the `lexicon` role in this build mode, in the groups of its `dialects` (raw/<id>/*.txt; 2026-12: shami-corpus,
+ufal-north-levantine for LEV). The ids used are written to norm/text_sources.tsv for out/sources_used.tsv.
 """
 import re
 import unicodedata
@@ -15,6 +17,7 @@ from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
+from . import sources
 from .arabic import DROP, MAP, MARKS, marked_form
 from .seedlists import no_complete
 
@@ -38,8 +41,32 @@ STRIP_MARKS = str.maketrans({c: None for c in MARKS})
 MAX_LETTERS = 20
 
 
-def normalize_group(group: str, raw_dir: Path, norm_dir: Path) -> tuple[str, int, int, int]:
+def text_sources(group: str, raw_dir: Path, mode: str = "internal", exclude_nc: bool = False,
+                 exclude_provisional: bool = False) -> list[str]:
+    """Ids of the extra Arabic text sources for `group` (allowed for `lexicon` in this mode and fetched)."""
+    return [
+        s["id"]
+        for s in sources.allowed("lexicon", mode, exclude_nc, exclude_provisional)
+        if s["id"] != "fineweb2" and s["kind"] == "mono_arabic" and group.upper() in s["dialects"]
+        and any((raw_dir / s["id"]).glob("*.txt"))
+    ]
+
+
+def write_text_sources(raw_dir: Path, norm_dir: Path, mode: str, exclude_nc: bool = False,
+                       exclude_provisional: bool = False) -> dict[str, list[str]]:
+    used = {g: text_sources(g, raw_dir, mode, exclude_nc, exclude_provisional) for g in GROUPS}
+    norm_dir.mkdir(parents=True, exist_ok=True)
+    with (norm_dir / "text_sources.tsv").open("w", encoding="utf-8", newline="\n") as f:
+        for g, ids in used.items():
+            for sid in ids:
+                f.write(f"{g}\t{sid}\n")
+    return used
+
+
+def normalize_group(group: str, raw_dir: Path, norm_dir: Path, extra: tuple = ()) -> tuple[str, int, int, int]:
     files = sorted((raw_dir / "fineweb2").glob(f"{group}.*.txt"))
+    for sid in extra:
+        files += sorted((raw_dir / sid).glob("*.txt"))
     out_dir = norm_dir / group
     out_dir.mkdir(parents=True, exist_ok=True)
     _, drop_words, drop_prefixes = no_complete()
@@ -79,12 +106,17 @@ def normalize_group(group: str, raw_dir: Path, norm_dir: Path) -> tuple[str, int
     return group, kept, skipped, tokens
 
 
-def run() -> int:
+def run(mode: str = "internal", exclude_nc: bool = False, exclude_provisional: bool = False) -> int:
     NORM_DIR.mkdir(parents=True, exist_ok=True)
     print("=== Stage 2: normalize (docs/04 §3) ===")
+    used = write_text_sources(RAW_DIR, NORM_DIR, mode, exclude_nc, exclude_provisional)
+    for g, ids in used.items():
+        if ids:
+            print(f"  [{g.upper()}] + text sources: {', '.join(ids)}")
     with ProcessPoolExecutor(max_workers=len(GROUPS)) as ex:
         # Directories are passed explicitly: worker processes re-import this module.
         n = len(GROUPS)
-        for group, kept, skipped, tokens in ex.map(normalize_group, GROUPS, [RAW_DIR] * n, [NORM_DIR] * n):
+        extras = [tuple(used[g]) for g in GROUPS]
+        for group, kept, skipped, tokens in ex.map(normalize_group, GROUPS, [RAW_DIR] * n, [NORM_DIR] * n, extras):
             print(f"  [{group.upper()}] {kept:,} sentences kept, {skipped:,} skipped, {tokens:,} tokens")
     return 0

@@ -59,6 +59,49 @@ def http_get(url: str, retries: int = 4) -> bytes:
 
 
 # --------------------------------------------------------------------------------------------
+# Monolingual Arabic text (docs/04 §4): pinned files, each checked against its SHA-256.
+
+SHAMI = "https://raw.githubusercontent.com/GU-CLASP/shami-corpus/897e088f3352bcf964d98ebc650a5a192fe2d1a5/Data/"
+MONO_ARABIC_FILES = {
+    # Apache-2.0; commit of 2018-02-13 (the LREC 2018 release). File names are the repository's own.
+    "shami-corpus": [
+        (SHAMI + "Lebanees.txt", "Lebanees.txt", "ae1d349c39c217416fd38c50aebdc45125f76a3a5b4ec5e98a8cbbf93c1a3751"),
+        (SHAMI + "Palestinian.txt", "Palestinian.txt",
+         "c9721dd658286e53a9765fd700168d9d2cd98d2f7be781a493969a449b1c37e9"),
+        (SHAMI + "jordinian.txt", "jordinian.txt", "a3949b16152538abdf7715ff9468ce0fde485613c3a4c349051f7ef5b9122d47"),
+        (SHAMI + "syrian.txt", "syrian.txt", "ff25c69acaf77879642d899f45b191c58b7968a27c2933e6167c9ce5ad1574ec"),
+    ],
+    # CC BY-NC-SA 4.0; the North Levantine side only, from the same-license HF mirror of the LINDAT record.
+    "ufal-north-levantine": [
+        (f"{HF}/datasets/FrancophonIA/UFAL_Parallel_Corpus_of_North_Levantine_1.0/resolve/main/apc.txt", "apc.txt",
+         "3201e60612f06db0ef502fa538b0a515a638c7541d05afedbd0d75d6aca5409d"),
+    ],
+}
+
+
+def fetch_mono_arabic(src: dict, manifest: dict) -> bool:
+    """Download the pinned text files of a mono_arabic source into raw/<id>/ (kept if already verified)."""
+    files = MONO_ARABIC_FILES.get(src["id"])
+    if not files:
+        return False
+    out_dir = RAW_DIR / src["id"]
+    out_dir.mkdir(parents=True, exist_ok=True)
+    entry = {}
+    for url, name, sha in files:
+        path = out_dir / name
+        if not (path.exists() and sha256_file(path) == sha):
+            data = http_get(url)
+            got = hashlib.sha256(data).hexdigest()
+            if got != sha:
+                raise RuntimeError(f"{name}: SHA-256 {got} does not match the pinned {sha}")
+            path.write_bytes(data)
+        entry[name] = {"sha256": sha, "bytes": path.stat().st_size, "url": url}
+    manifest["sources"][src["id"]] = {"files": entry}
+    print(f"  [{src['id']}] {len(files)} file(s) verified")
+    return True
+
+
+# --------------------------------------------------------------------------------------------
 # FineWeb-2
 
 def fetch_fineweb(manifest: dict) -> None:
@@ -310,6 +353,8 @@ def run(mode: str = "internal", only: str | None = None) -> int:
             elif s["kind"] == "parallel" and fetch_parallel(s, manifest):
                 pass
             elif s["kind"] == "mono_arabizi" and fetch_mono_arabizi(s, manifest):
+                pass
+            elif s["kind"] == "mono_arabic" and fetch_mono_arabic(s, manifest):
                 pass
             else:
                 print(f"  [{sid}] no automated fetcher (kind={s['kind']}); skipped")

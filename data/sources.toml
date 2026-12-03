@@ -342,7 +342,7 @@ license_family = "permissive"
 roles = ["lexicon", "lm", "charlm"]
 citation = "Kathrein Abu Kwaik, Motaz Saad, Stergios Chatzikyriakidis, Simon Dobnik. Shami: A Corpus of Levantine Arabic Dialects. LREC 2018."
 attribution = "Kathrein Abu Kwaik, Motaz Saad, Stergios Chatzikyriakidis, Simon Dobnik (University of Gothenburg, CLASP)"
-notes = "Data/{syrian,Palestinian,jordinian,Lebanees}.txt, 66k sentences, 0.92M tokens after normalize; chat register (tweets, blogs, forums), MSA removed by native speakers. Caveat: texts were collected from Twitter/blogs (like web crawls, the authors' license covers the compilation); statistics only, never redistributed. Measured 2026-12-03 together with ufal-north-levantine: LEV held-out +0.6 top-1 (docs/research/data-sources-2026-12.md). No fetcher yet (raw files: Data/*.txt at commit of 2018-02-13)."
+notes = "Data/{syrian,Palestinian,jordinian,Lebanees}.txt, 66k sentences, 0.92M tokens after normalize; chat register (tweets, blogs, forums), MSA removed by native speakers. Caveat: texts were collected from Twitter/blogs (like web crawls, the authors' license covers the compilation); statistics only, never redistributed. Measured 2026-12-03 together with ufal-north-levantine: LEV held-out +0.6 top-1 (docs/research/data-sources-2026-12.md). Fetched by `t3ap fetch` (the four Data/*.txt files at the commit of 2018-02-13, SHA-256 pinned in fetch.py) and normalized with FineWeb-2 LEV text; in the shipped model since data_version 2026120301 (1.1.5)."
 
 [[source]]
 id = "ufal-north-levantine"
@@ -356,7 +356,7 @@ license_family = "nc"
 roles = ["lexicon", "lm", "charlm"]
 citation = "Hashem Sellat, Petr Zemánek et al. UFAL Parallel Corpus of North Levantine 1.0. LINDAT/CLARIAH-CZ digital library, Charles University, http://hdl.handle.net/11234/1-5033 (full author list: see the record)."
 attribution = "ÚFAL, Charles University (Welcome project)"
-notes = "apc.txt only: 120.6k OpenSubtitles sentences manually translated (MSA -> North Levantine, Syrian/Lebanese) by native speakers; ~0.7M tokens; conversational register. The other language files are not used. Fetched from the same-license HF mirror FrancophonIA/UFAL_Parallel_Corpus_of_North_Levantine_1.0 (apc.txt, sha256 3201e606...409d); canonical source is the LINDAT handle. No fetcher yet."
+notes = "apc.txt only: 120.6k OpenSubtitles sentences manually translated (MSA -> North Levantine, Syrian/Lebanese) by native speakers; ~0.7M tokens; conversational register. The other language files are not used. Fetched from the same-license HF mirror FrancophonIA/UFAL_Parallel_Corpus_of_North_Levantine_1.0 (apc.txt, sha256 3201e606...409d); canonical source is the LINDAT handle. Fetched by `t3ap fetch` (SHA-256 pinned) and normalized with FineWeb-2 LEV text; in the shipped model since data_version 2026120301 (1.1.5)."
 
 [[source]]
 id = "aradice"
