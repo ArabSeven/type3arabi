@@ -41,6 +41,8 @@ pub struct EngineParams {
     /// An unconstrained (OOV) reading leads the list when it beats the best lexicon word by at least
     /// this margin (docs/03 §8). Off when infinite.
     pub oov_lead_margin: f32,
+    /// A seed reading never scores below `seed_floor · P_seed` (docs/03 §4.7). 0 = off.
+    pub seed_floor: f32,
 }
 
 impl Default for EngineParams {
@@ -76,6 +78,7 @@ impl Default for EngineParams {
             p_initial_emphatic: 0.8,
             p_digraph_split: 0.5,
             oov_lead_margin: 9.0,
+            seed_floor: 0.25,
         }
     }
 }
@@ -209,6 +212,11 @@ impl EngineParams {
                     "p_digraph_split" => {
                         if let Ok(val) = v.parse() {
                             self.p_digraph_split = val;
+                        }
+                    }
+                    "seed_floor" => {
+                        if let Ok(val) = v.parse() {
+                            self.seed_floor = val;
                         }
                     }
                     "oov_lead_margin" => {

@@ -314,9 +314,10 @@ ch	چ	0.15	*	*	-
 ch	تش	0.10	*	*	-	
 ch	ش	0.95	*	MAG	-	
 ch	تش	0.05	*	MAG	-	
-ch	چ	0.50	*	IRQ	-	
-ch	ش	0.35	*	IRQ	-	
-ch	تش	0.15	*	IRQ	-	
+ch	چ	0.35	*	IRQ	-	Iraqi ch = چ, often written ج (baachir = باجر)
+ch	ش	0.25	*	IRQ	-	
+ch	تش	0.10	*	IRQ	-	
+ch	ج	0.30	*	IRQ	-	
 ch	ش	0.55	*	GLF	-	
 ch	چ	0.30	*	GLF	-	
 ch	تش	0.15	*	GLF	-	

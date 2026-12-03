@@ -58,6 +58,8 @@ pub struct SeedTables {
     pub region_priors: HashMap<String, Posterior>,
     by_chunk: HashMap<Vec<char>, Vec<usize>>,
     max_chunk: usize,
+    /// The hand-written seed rules, kept when trained rules replace `rules` (docs/03 §4.7 floor).
+    prior: Option<Box<SeedTables>>,
 }
 
 fn data_lines(tsv: &str) -> impl Iterator<Item = (usize, Vec<&str>)> {
@@ -200,6 +202,11 @@ impl SeedTables {
     /// rows; otherwise one row per dialect that has its own probability. A row is position-explicit
     /// unless it applies to all positions. Phrases, vowel marks and region priors are kept.
     pub fn load_binary_rules(&mut self, chunks: &[t3a_data::Chunk], rules: &[t3a_data::Rule]) {
+        if self.prior.is_none() {
+            let mut prior = self.clone();
+            prior.prior = None;
+            self.prior = Some(Box::new(prior));
+        }
         let mut rows = Vec::with_capacity(rules.len());
         for ch in chunks {
             // Compiled chunks store emphatics as ASCII capitals; the engine's symbols are internal.
@@ -347,6 +354,14 @@ impl SeedTables {
                 flags,
             })
             .collect()
+    }
+
+    /// Seed (hand-written) effective rules of `chunk`, also after trained rules were loaded.
+    pub fn prior_effective(&self, chunk: &[char], pos: u8, pi: &Posterior) -> Vec<EffRule> {
+        match &self.prior {
+            Some(p) => p.effective(chunk, pos, pi),
+            None => self.effective(chunk, pos, pi),
+        }
     }
 
     /// Short-vowel mark for a Latin vowel chunk under dialect `d` (docs/03 §10.6), most specific row wins.

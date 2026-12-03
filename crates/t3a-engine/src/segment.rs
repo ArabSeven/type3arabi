@@ -70,6 +70,27 @@ pub fn digraph_split_lp(
     }
 }
 
+/// Seed floor (docs/03 §4.7): a reading the hand-written seed gives `P_seed` never scores below
+/// `floor · P_seed`, whatever the trained table learned. EM let some conventions of one corpus erase
+/// those of another (Jordanian data spells ة as `-a`, so final `-e` → ة fell to 0.003 and Lebanese
+/// `sene` = سنة was lost).
+pub fn apply_seed_floor(rules: &mut Vec<EffRule>, seed: Vec<EffRule>, floor: f32) {
+    if floor <= 0.0 {
+        return;
+    }
+    let lf = floor.ln();
+    for p in seed {
+        let min = p.lp + lf;
+        match rules
+            .iter_mut()
+            .find(|r| r.arabic == p.arabic && r.flags == p.flags)
+        {
+            Some(r) => r.lp = r.lp.max(min),
+            None => rules.push(EffRule { lp: min, ..p }),
+        }
+    }
+}
+
 /// Blend the plain and emphatic readings of a word-initial chunk typed with a capital emphatic letter
 /// (docs/03 §3 step 2a): `P = w · P_emph + (1 − w) · P_plain`. When the emphatic chunk has no rules
 /// (`Sh`: a sentence-case digraph), the plain rules stand unchanged.

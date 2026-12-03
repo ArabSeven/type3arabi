@@ -229,6 +229,10 @@ impl RuleCtx<'_> {
                 self.pi,
                 self.params,
             ));
+            if c != ['\''] {
+                let prior = self.seed.prior_effective(c, pos, self.pi);
+                crate::segment::apply_seed_floor(&mut r, prior, self.params.seed_floor);
+            }
             crate::segment::filter_lone_apostrophe(c, &mut r);
             r
         };

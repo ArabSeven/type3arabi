@@ -113,6 +113,13 @@ An apostrophe marks the dotted/emphatic letter: `3'` غ, `7'` خ, `6'` ظ, `9'` 
    `ra'is` = رئيس). Trained tables also learned ض, ظ, ل … for it (split `9'`/`6'` alignments); those
    rows are ignored.
 
+### 4.7 Seed floor (2026-12, data research)
+EM can let one corpus's convention erase another's: the Jordanian data spells ة as `-a`, so the trained
+P(ة | final `e`) fell to 0.003 and Lebanese/Syrian `sene` = سنة, `kilme` = كلمة dropped out of the list. At
+runtime every reading the hand-written seed gives `P_seed` scores at least `seed_floor · P_seed`
+(`seed_floor` = 0.25; `SeedTables::prior_effective`). Dev splits unchanged (51.9% / 79.4%), everyday set
+hit@5 94.9% → 96.8%. A retrained model should apply the same floor in `train-rules`.
+
 ## 5. Search (`search.rs`)
 
 ### 5.1 Lattice, incrementally
@@ -433,6 +440,7 @@ base: Range<u32>, kind, score, word_id }` (the current `String` fields allocate;
 | `p_initial_emphatic` | 0.8 | §3 step 2a |
 | `p_digraph_split` | 0.5 | §4.6 |
 | `oov_lead_margin` | 9.0 | §8 step 3 |
+| `seed_floor` | 0.25 | §4.7 |
 
 ## 13. Debuggability
 `t3a-cli explain "<arabizi>"` prints, per candidate: alignment (`7|a|b|i|b|i` → `ح|ε|ب|ي|ب|ي`), each
