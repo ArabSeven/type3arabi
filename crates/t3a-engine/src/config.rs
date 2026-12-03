@@ -129,6 +129,11 @@ pub struct Config {
     pub key_commit_latin: String,
     pub key_open_tashkeel: String,
     pub key_commit_harakat: String,
+    /// `[shortcuts]` — custom typing shortcuts (docs/13, `shortcuts.rs`): preset ids, and the user's
+    /// own `latin=arabic` letter and word entries.
+    pub shortcut_presets: Vec<String>,
+    pub shortcut_letters: Vec<String>,
+    pub shortcut_words: Vec<String>,
 }
 
 impl Default for Config {
@@ -171,6 +176,9 @@ impl Default for Config {
             key_commit_latin: "Shift+Space".into(),
             key_open_tashkeel: "Tab".into(),
             key_commit_harakat: "Ctrl+Enter".into(),
+            shortcut_presets: Vec::new(),
+            shortcut_letters: Vec::new(),
+            shortcut_words: Vec::new(),
         }
     }
 }
@@ -247,6 +255,9 @@ impl Config {
                 ("keys.commit_harakat", Value::Str(s)) if is_chord(&s) => {
                     set(&mut c.key_commit_harakat, s)
                 }
+                ("shortcuts.presets", Value::List(l)) => set(&mut c.shortcut_presets, l),
+                ("shortcuts.letters", Value::List(l)) => set(&mut c.shortcut_letters, l),
+                ("shortcuts.words", Value::List(l)) => set(&mut c.shortcut_words, l),
                 (other, _) if KNOWN.contains(&other) => false,
                 _ => true, // unknown keys are ignored silently (forward compatibility)
             };
@@ -346,6 +357,11 @@ rtl_assist_classes = {}
 commit_latin = {}
 open_tashkeel = {}
 commit_harakat = {}
+
+             [shortcuts]
+presets = {}
+letters = {}
+words = {}
 ",
             c.schema,
             q(&c.mode_toggle),
@@ -384,6 +400,9 @@ commit_harakat = {}
             q(&c.key_commit_latin),
             q(&c.key_open_tashkeel),
             q(&c.key_commit_harakat),
+            list(&c.shortcut_presets),
+            list(&c.shortcut_letters),
+            list(&c.shortcut_words),
         )
     }
 
@@ -587,7 +606,7 @@ fn set<T>(slot: &mut T, v: T) -> bool {
     true
 }
 
-const KNOWN: [&str; 37] = [
+const KNOWN: [&str; 40] = [
     "schema",
     "general.mode_toggle",
     "general.mode_scope",
@@ -625,6 +644,9 @@ const KNOWN: [&str; 37] = [
     "keys.commit_latin",
     "keys.open_tashkeel",
     "keys.commit_harakat",
+    "shortcuts.presets",
+    "shortcuts.letters",
+    "shortcuts.words",
 ];
 
 #[cfg(test)]
@@ -718,6 +740,9 @@ mod tests {
             remove_stray_keyboards: false,
             excluded_apps: vec!["game.exe".into(), "vim.exe".into()],
             candidates_per_page: 9,
+            shortcut_presets: vec!["x-khaa".into(), "greetings".into()],
+            shortcut_letters: vec!["D=ض".into()], // U+0636
+            shortcut_words: vec!["ya5=يا أخي # لا تعليق".into()], // `#` inside a string is text
             ..Default::default()
         };
         let (back, w) = Config::parse(&c.to_toml());

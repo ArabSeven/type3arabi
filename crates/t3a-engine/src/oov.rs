@@ -109,6 +109,14 @@ fn rules_for(
     rules
 }
 
+/// What shapes the readings beyond the symbols: the token-initial capital (`LatinBuffer::initial_emphatic`)
+/// and the user's letter shortcuts (docs/03 §6.7).
+#[derive(Clone, Copy)]
+pub struct Typing<'a> {
+    pub initial_emph: Option<char>,
+    pub shortcuts: &'a crate::shortcuts::Shortcuts,
+}
+
 /// Best `k` distinct Arabic readings of `syms`, ranked by transliteration score plus
 /// `λ_chr ·` char-LM log-prob when a char LM is available (docs/03 §5.6.3).
 pub fn search(
@@ -118,15 +126,16 @@ pub fn search(
     syms: &[char],
     k: usize,
     lm: Option<&CharLm>,
-    initial_emph: Option<char>,
+    typing: Typing<'_>,
 ) -> Vec<Hyp> {
+    let (initial_emph, sc) = (typing.initial_emph, typing.shortcuts);
     let lc = if lm.is_some() { params.lambda_chr } else { 0.0 };
     let n = syms.len();
     if n == 0 {
         return Vec::new();
     }
     let beam = params.beam_oov * 2;
-    let max_chunk = seed.max_chunk_len().max(2);
+    let max_chunk = seed.max_chunk_len().max(2).max(sc.max_letter_len());
     let mut cache: HashMap<(usize, usize), Vec<EffRule>> = HashMap::new();
     let mut cols: Vec<Vec<Hyp>> = vec![Vec::new(); n + 1];
     cols[0].push(Hyp {
@@ -136,7 +145,15 @@ pub fn search(
         steps: Vec::new(),
     });
     let double_penalty = (1.0 - params.p_gem).max(1e-6).ln();
-    let known = |c: &[char]| seed.has_chunk(c);
+    let known = |c: &[char]| seed.has_chunk(c) || sc.letter(c).is_some();
+    // The user's letter shortcuts replace the engine's readings (docs/03 §6.7).
+    let rules_of = |chunk: &[char], pos: u8| {
+        sc.rules(chunk, params.p_gem).unwrap_or_else(|| {
+            let mut r = rules_for(seed, params, pi, chunk, pos);
+            crate::segment::filter_lone_apostrophe(chunk, &mut r);
+            r
+        })
+    };
 
     for j in 0..n {
         prune(&mut cols[j], beam, lc);
@@ -151,14 +168,13 @@ pub fn search(
                 .entry((j, end))
                 .or_insert_with(|| {
                     let pos = pos_set(j, end, n);
-                    let mut plain = rules_for(seed, params, pi, chunk, pos);
-                    crate::segment::filter_lone_apostrophe(chunk, &mut plain);
+                    let plain = rules_of(chunk, pos);
                     match initial_emph {
                         Some(e) if j == 0 => {
                             let mut ec = chunk.to_vec();
                             ec[0] = e;
-                            let emph = if seed.has_chunk(&ec) {
-                                rules_for(seed, params, pi, &ec, pos)
+                            let emph = if known(&ec) {
+                                rules_of(&ec, pos)
                             } else {
                                 Vec::new()
                             };
@@ -281,7 +297,10 @@ mod tests {
             b.syms(),
             k,
             None,
-            b.initial_emphatic(),
+            Typing {
+                initial_emph: b.initial_emphatic(),
+                shortcuts: &Default::default(),
+            },
         )
         .iter()
         .map(|h| decode(&h.letters))

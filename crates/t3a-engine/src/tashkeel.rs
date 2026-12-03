@@ -542,7 +542,10 @@ mod tests {
             b.syms(),
             10,
             None,
-            None,
+            crate::oov::Typing {
+                initial_emph: None,
+                shortcuts: &Default::default(),
+            },
         );
         let h = hyps
             .iter()

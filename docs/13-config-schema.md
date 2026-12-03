@@ -53,6 +53,10 @@ back to defaults with one error-log line. The canonical defaults file is `config
 | `commit_latin` | string | `"Shift+Space"` | commit the typed Latin word as is, plus a space (no scrolling to the Latin row) |
 | `open_tashkeel` | string | `"Tab"` | open the tashkeel editor on the highlighted candidate |
 | `commit_harakat` | string | `"Ctrl+Enter"` | commit with harakat derived from the typed vowels |
+| **[shortcuts]** | | | Custom typing shortcuts (docs/03 §6.7): the user's overrides only. Entries are `"latin=arabic"`; the Arabic side may not contain `"`, an ASCII `,` or `=` (use `،`). Invalid entries are skipped. Edited in Settings → Typing shortcuts. |
+| `presets` | array of string | `[]` | built-in preset ids: `x-sheen`, `x-khaa`, `g-qaf`, `g-jeem`, `dh-dad`, `four-sheen`, `eight-ghain`, `apostrophe-ain`, `foreign-letters`, `greetings`, `blessings` (one per group: x, g) |
+| `letters` | array of string | `[]` | letter shortcuts, e.g. `"x=خ"`: 1–4 Latin characters always read as 1–3 Arabic letters (replacing the engine's readings and a preset's) |
+| `words` | array of string | `[]` | word shortcuts, e.g. `"ya5=يا أخي"`: a typed word whose text is offered first |
 
 If a `[keys]` chord equals the mode toggle, the toggle wins. Every shortcut is editable in Settings →
 Keyboard (M7) or by editing this file; the TIP re-reads it when a new composition starts.

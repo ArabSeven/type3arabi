@@ -215,6 +215,26 @@ M9: a clitic lattice (prefix set × stem × suffix set) for unseen combinations.
 With `style.arabic_punctuation = true`: `,` → `،` (U+060C), `;` → `؛` (U+061B), `?` → `؟` (U+061F).
 `%` → `٪` only if numerals are eastern. Everything else unchanged. Punctuation always ends a token.
 
+### 6.7 Custom typing shortcuts (`shortcuts.rs`, `[shortcuts]` in docs/13; Owner request 2026-12)
+The user's own overrides, on top of the engine. Settings lists only these, never the engine's table.
+- **Letter shortcut** `latin=arabic`: 1–4 Latin characters (letters, digits, apostrophe; capital T S D Z H
+  keep their emphatic meaning) → 1–3 Arabic letters, no harakat. In both searches (§5 trie and the OOV
+  beam) the combination is read **only** as the given letters, at every position, replacing the engine's
+  rules, the seed floor, the lone-apostrophe filter and gemination for that chunk; several entries for one
+  combination share the probability equally. A doubled combination (`xx` with `x = خ`) also gets the
+  shadda reading (`ln p_gem`). The chunk counts as known for §4.6.
+- **Word shortcut** `latin=text`: a whole typed word (≤ 24 characters, not all digits; matched folded and
+  case-insensitive, so `Sbkh` = `sbkh`) whose text (≤ 80 characters, at least one Arabic letter) is listed
+  first, as a learnable `Phrase`, before laughter, joiners and phrases. The sticky last choice (§8 step 4)
+  still wins, so choosing another row is remembered as usual.
+- **Presets** (`shortcuts::PRESETS`): named sets of either kind for common habits (`x-sheen` x = ش, `x-khaa`
+  x = خ, `g-qaf`, `g-jeem`, `dh-dad`, `four-sheen`, `eight-ghain`, `apostrophe-ain`, `foreign-letters`
+  p = پ / v = ڤ, word sets `greetings` and `blessings`). Presets in one `group` change the same combination;
+  only the first enabled one applies. The user's own letter entry for a combination replaces a preset's.
+- Entries are validated by `shortcuts::parse_letter` / `parse_word` (Settings shows the reason); invalid
+  entries in the file are skipped. At most 64 letter and 500 word shortcuts. They are compiled once when the
+  config changes (`EngineSettings`), never on the keystroke path; the lookup is a short linear scan (R3).
+
 ## 7. Scoring
 
 ### 7.1 Formula

@@ -36,6 +36,22 @@ fn prior_for(s: Option<String>) -> Posterior {
     }
 }
 
+/// Engine settings: defaults, or a user `config.toml` named by `T3A_CONFIG` (e.g. to try custom
+/// typing shortcuts against a trained model).
+fn settings() -> EngineSettings {
+    match std::env::var("T3A_CONFIG") {
+        Ok(path) => {
+            let text = std::fs::read_to_string(&path).unwrap_or_default();
+            let (c, warnings) = t3a_engine::config::Config::parse(&text);
+            for w in warnings {
+                eprintln!("{path}: {w}");
+            }
+            EngineSettings::from(&c)
+        }
+        Err(_) => EngineSettings::default(),
+    }
+}
+
 fn load_engine(data_arg: Option<String>) -> Engine {
     let path = data_arg.unwrap_or_else(|| "target/type3arabi.dat".to_string());
     if Path::new(&path).exists() {
@@ -142,7 +158,7 @@ fn cmd_inspect(args: &[String]) -> i32 {
 
 fn repl(args: &[String]) -> i32 {
     let engine = load_engine(arg_value(args, "--data"));
-    let mut session = Session::new(&engine, EngineSettings::default());
+    let mut session = Session::new(&engine, settings());
     session.set_dialect(prior_for(arg_value(args, "--dialect")));
     let mut user = MemoryUser::new();
     println!("Type3arabi REPL (seed-only). Type a word + Enter to see candidates; ':N' commits candidate N;");
@@ -230,7 +246,7 @@ fn score_rows(
             strip_marks(s)
         }
     };
-    let mut s = Session::new(engine, EngineSettings::default());
+    let mut s = Session::new(engine, settings());
     let mut acc = (0u32, 0u32, 0u32, 0f64);
     for r in rows {
         let pi = match mode {
@@ -370,7 +386,7 @@ fn eval(args: &[String]) -> i32 {
             strip_marks(s)
         }
     };
-    let mut s = Session::new(&engine, EngineSettings::default());
+    let mut s = Session::new(&engine, settings());
     let mut per: BTreeMap<String, (u32, u32, u32, f64)> = BTreeMap::new(); // n, top1, hitk, mrr
     let mut misses = Vec::new();
     for f in files {
@@ -449,7 +465,7 @@ fn explain(args: &[String]) -> i32 {
         return 2;
     };
     let engine = load_engine(arg_value(args, "--data"));
-    let mut s = Session::new(&engine, EngineSettings::default());
+    let mut s = Session::new(&engine, settings());
     s.set_dialect(prior_for(arg_value(args, "--dialect")));
     for ch in word.chars() {
         s.push(InputChar::new(ch), &NoUser);
@@ -474,7 +490,7 @@ fn bench(args: &[String]) -> i32 {
         .unwrap_or(3);
     let rows = load_rows(&path);
     let engine = load_engine(arg_value(args, "--data"));
-    let mut s = Session::new(&engine, EngineSettings::default());
+    let mut s = Session::new(&engine, settings());
     let mut times = Vec::new();
     let mut commits = Vec::new();
     for _ in 0..iters {
@@ -539,7 +555,7 @@ fn adapt(args: &[String]) -> i32 {
     };
     println!("dialect_eta = {}", engine.params().dialect_eta);
     for (a, ra) in &by {
-        let mut s = Session::new(&engine, EngineSettings::default());
+        let mut s = Session::new(&engine, settings());
         for i in 0..40 {
             type_word(&mut s, ra[(i * 7) % ra.len()]);
         }
@@ -553,7 +569,7 @@ fn adapt(args: &[String]) -> i32 {
     // before each commit. Compare with `eval --dialect oracle` (the dialect known in advance).
     {
         let dialects: Vec<&Vec<&Row>> = by.values().collect();
-        let mut s = Session::new(&engine, EngineSettings::default());
+        let mut s = Session::new(&engine, settings());
         let (mut n, mut hit) = (0u32, 0u32);
         for block in 0..120usize {
             let rs = dialects[block % dialects.len()];
@@ -591,7 +607,7 @@ fn adapt(args: &[String]) -> i32 {
             };
             let mut needed = Vec::new();
             for run in 0..20usize {
-                let mut s = Session::new(&engine, EngineSettings::default());
+                let mut s = Session::new(&engine, settings());
                 for i in 0..40 {
                     type_word(&mut s, ra[(run * 131 + i * 7) % ra.len()]);
                 }
@@ -625,7 +641,7 @@ fn picks(args: &[String]) -> i32 {
     let idx: usize = arg_value(args, "--index")
         .and_then(|v| v.parse().ok())
         .unwrap_or(0);
-    let mut s = Session::new(&engine, EngineSettings::default());
+    let mut s = Session::new(&engine, settings());
     s.set_dialect(prior_for(arg_value(args, "--dialect")));
     for ch in word.chars() {
         s.push(InputChar::new(ch), &NoUser);

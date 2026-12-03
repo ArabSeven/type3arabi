@@ -29,6 +29,7 @@ pub mod search;
 pub mod seed;
 pub mod segment;
 pub mod session;
+pub mod shortcuts;
 pub mod store;
 pub mod tashkeel;
 pub mod user;

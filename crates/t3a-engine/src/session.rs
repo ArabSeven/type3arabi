@@ -111,6 +111,9 @@ pub struct EngineSettings {
     /// `[dialect] profile` other than `auto`: the posterior is pinned to this dialect and no longer
     /// adapts (docs/03 §7, docs/13).
     pub fixed_dialect: Option<Dialect>,
+    /// `[shortcuts]`: the user's letter and word shortcuts (docs/03 §6.7). Shared, so cloning the
+    /// settings stays cheap.
+    pub shortcuts: std::sync::Arc<crate::shortcuts::Shortcuts>,
 }
 
 impl Default for EngineSettings {
@@ -130,6 +133,11 @@ impl From<&Config> for EngineSettings {
             harakat: c.harakat_mode(),
             sticky_last_choice: c.sticky_last_choice && c.learning_enabled,
             fixed_dialect: Dialect::parse(&c.dialect_profile),
+            shortcuts: std::sync::Arc::new(crate::shortcuts::Shortcuts::build(
+                &c.shortcut_presets,
+                &c.shortcut_letters,
+                &c.shortcut_words,
+            )),
         }
     }
 }
@@ -497,6 +505,17 @@ impl<'e> Session<'e> {
         let arabizi_allowed = !(self.buf.is_number() && (raw.chars().count() >= 2 || !digits_only));
 
         if arabizi_allowed {
+            // 1a. The user's word shortcuts come first (docs/03 §6.7).
+            let shortcuts = std::sync::Arc::clone(&self.settings.shortcuts);
+            for text in shortcuts.words_for(&raw) {
+                push(
+                    &mut items,
+                    text.to_string(),
+                    CandidateKind::Phrase,
+                    f32::MAX,
+                    None,
+                );
+            }
             // 2. Laughter (docs/03 §6.3)
             let lower = raw.to_lowercase();
             let h = lower.chars().filter(|&c| c == 'h').count();
@@ -557,7 +576,10 @@ impl<'e> Session<'e> {
                     self.buf.syms(),
                     p.k_oov_seed_only,
                     None,
-                    self.buf.initial_emphatic(),
+                    oov::Typing {
+                        initial_emph: self.buf.initial_emphatic(),
+                        shortcuts: &self.settings.shortcuts,
+                    },
                 );
                 let mut s: Vec<Candidate> = self
                     .hyps
@@ -950,6 +972,157 @@ mod tests {
                 s.pop(&NoUser);
             }
             assert!(s.is_empty(), "{t}");
+            type_word(&mut s, t, &NoUser);
+            assert_eq!(s.candidates().items[0].text, l.items[0].text, "{t}");
+        }
+    }
+
+    fn with_shortcuts(presets: &[&str], letters: &[&str], words: &[&str]) -> EngineSettings {
+        let c = Config {
+            shortcut_presets: presets.iter().map(|s| s.to_string()).collect(),
+            shortcut_letters: letters.iter().map(|s| s.to_string()).collect(),
+            shortcut_words: words.iter().map(|s| s.to_string()).collect(),
+            ..Config::default()
+        };
+        EngineSettings::from(&c)
+    }
+
+    /// Custom typing shortcuts (docs/03 §6.7): a letter shortcut replaces the engine's readings of
+    /// that combination everywhere in a word, digits and capitals included.
+    #[test]
+    fn letter_shortcuts_replace_the_engine_reading() {
+        let e = Engine::builtin();
+        let mut s = Session::new(&e, EngineSettings::default());
+        type_word(&mut s, "xaled", &NoUser);
+        assert!(!s.candidates().items[0].base.starts_with('خ')); // U+062E: not by default
+        s.reset();
+
+        s.set_settings(with_shortcuts(&[], &["x=خ", "8=غ", "D=ظ"], &[])); // U+062E U+063A U+0638
+        for (typed, first) in [("xaled", 'خ'), ("8ali", 'غ'), ("Dalam", 'ظ')] {
+            s.reset();
+            type_word(&mut s, typed, &NoUser);
+            let l = s.candidates().clone();
+            assert!(
+                l.items[0].base.starts_with(first),
+                "{typed}: {:?}",
+                texts(&l)
+            );
+        }
+        // Mid-word too, and the engine's own x = كس (U+0643 U+0633) is gone.
+        s.reset();
+        type_word(&mut s, "ma5x", &NoUser);
+        let l = s.candidates().clone();
+        assert!(l.items[0].base.ends_with('خ'), "{:?}", texts(&l));
+        assert!(
+            l.items.iter().all(|c| !c.base.contains("كس")),
+            "{:?}",
+            texts(&l)
+        );
+        // A doubled shortcut letter can be the shadda reading: `xx` = خّ (U+062E U+0651).
+        s.reset();
+        type_word(&mut s, "maxxa", &NoUser);
+        assert!(
+            s.candidates()
+                .items
+                .iter()
+                .any(|c| c.base == "مخا" || c.base == "مخة"),
+            "{:?}",
+            texts(s.candidates())
+        );
+        // Presets: g = ق (U+0642) for Gulf writers.
+        s.set_settings(with_shortcuts(&["g-qaf"], &[], &[]));
+        s.reset();
+        type_word(&mut s, "galb", &NoUser);
+        assert_eq!(s.candidates().items[0].base, "قلب"); // U+0642 U+0644 U+0628
+    }
+
+    /// Every letter preset gives its letters in its examples (Settings shows them). Seed-only: no
+    /// lexicon ranks the readings, so the exact example spelling is checked against the trained model
+    /// (STATUS evidence); here the preset's letter must be in the top reading.
+    #[test]
+    fn preset_examples_use_the_preset_letters() {
+        let e = Engine::builtin();
+        for p in crate::shortcuts::PRESETS
+            .iter()
+            .filter(|p| !p.letters.is_empty())
+        {
+            let mut s = Session::new(&e, with_shortcuts(&[p.id], &[], &[]));
+            assert!(!p.examples.is_empty(), "{}", p.id);
+            for (typed, want) in p.examples {
+                s.reset();
+                type_word(&mut s, typed, &NoUser);
+                let top = s.candidates().items[0].base.clone();
+                assert!(
+                    p.letters
+                        .iter()
+                        .any(|(_, a)| top.contains(a) && want.contains(a)),
+                    "{}: {typed} → {top}",
+                    p.id
+                );
+            }
+        }
+    }
+
+    /// Word shortcuts lead, match whatever the case, and the user's last choice still wins.
+    #[test]
+    fn word_shortcuts_lead_and_learning_still_wins() {
+        let e = Engine::builtin();
+        let mut u = MemoryUser::new();
+        let mut s = Session::new(&e, with_shortcuts(&["greetings"], &[], &["ya5=يا أخي"]));
+        for typed in ["sbkh", "SBKH", "Sbkh"] {
+            s.reset();
+            type_word(&mut s, typed, &u);
+            assert_eq!(s.candidates().items[0].text, "صباح الخير", "{typed}");
+        }
+        s.reset();
+        type_word(&mut s, "ya5", &u);
+        assert_eq!(s.candidates().items[0].text, "يا أخي");
+        assert_eq!(s.candidates().items[0].kind, CandidateKind::Phrase);
+        // Pick something else: the next time it comes first (sticky last choice).
+        let l = s.candidates().clone();
+        let c = s.commit(1, CommitHow::Space);
+        assert!(c.learnable);
+        u.record(&c.key, &c.shown, c.rank, true, Some(&l.items[0].text));
+        type_word(&mut s, "ya5", &u);
+        assert_eq!(s.candidates().items[0].text, l.items[1].text);
+        // Numbers stay numbers; a prefix is not the shortcut.
+        s.reset();
+        type_word(&mut s, "sbk", &NoUser);
+        assert_ne!(s.candidates().items[0].text, "صباح الخير");
+    }
+
+    /// Stress (docs/08): every preset on, every short combination of the special symbols — the list is
+    /// never empty, never broken, and Backspace/retype gives the same list.
+    #[test]
+    fn shortcuts_never_break_special_combinations() {
+        let e = Engine::builtin();
+        let all: Vec<&str> = crate::shortcuts::PRESETS.iter().map(|p| p.id).collect();
+        let settings = with_shortcuts(&all, &["'=ء", "7'=ه", "dd=ض", "kh=ك"], &["s3=سلام"]);
+        let mut s = Session::new(&e, settings);
+        let alphabet: Vec<char> = "adhgxp48'7D".chars().collect();
+        let mut tokens: Vec<String> = Vec::new();
+        for &a in &alphabet {
+            for &b in &alphabet {
+                for &c in &alphabet {
+                    tokens.push(format!("{a}{b}{c}"));
+                }
+            }
+        }
+        for t in &tokens {
+            s.reset();
+            type_word(&mut s, t, &NoUser);
+            let l = s.candidates().clone();
+            assert!(!l.is_empty(), "{t}");
+            assert!(l.len() <= e.params().max_candidates);
+            for c in &l.items {
+                if c.kind != CandidateKind::RawLatin {
+                    assert!(c.score.is_finite() || c.score == f32::MAX, "{t}: {c:?}");
+                    assert!(!c.base.contains(['\'', '’']), "{t}: {c:?}");
+                }
+            }
+            for _ in t.chars() {
+                s.pop(&NoUser);
+            }
             type_word(&mut s, t, &NoUser);
             assert_eq!(s.candidates().items[0].text, l.items[0].text, "{t}");
         }

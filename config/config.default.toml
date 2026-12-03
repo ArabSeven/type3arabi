@@ -57,3 +57,11 @@ rtl_assist_classes = ["Edit", "RichEdit20W", "RICHEDIT50W"]
 commit_latin = "Shift+Space"
 open_tashkeel = "Tab"
 commit_harakat = "Ctrl+Enter"
+
+[shortcuts]
+# Custom typing shortcuts (overrides only). presets: ids of built-in presets (see docs/13).
+# letters: "latin=arabic" — a 1–4 character combination always read as these Arabic letters.
+# words: "latin=arabic text" — a typed word that offers this text first.
+presets = []
+letters = []
+words = []

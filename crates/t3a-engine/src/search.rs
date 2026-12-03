@@ -198,6 +198,7 @@ struct RuleCtx<'a> {
     pi: &'a Posterior,
     params: &'a EngineParams,
     initial_emph: Option<char>,
+    shortcuts: &'a crate::shortcuts::Shortcuts,
 }
 
 impl RuleCtx<'_> {
@@ -207,13 +208,19 @@ impl RuleCtx<'_> {
             .iter()
             .map(|&c| crate::normalize::emphatic_symbol(c).unwrap_or(c) as u8)
             .collect();
-        self.seed.has_chunk(chunk) || find_chunk(self.chunks, &bytes).is_some()
+        self.seed.has_chunk(chunk)
+            || find_chunk(self.chunks, &bytes).is_some()
+            || self.shortcuts.letter(chunk).is_some()
     }
 
     /// Rules of `chunk_syms` starting at `start` (docs/03 §4, §4.6): compiled/seed rules plus
     /// gemination, the lone-apostrophe filter, and the initial-capital blend.
     fn rules_at(&self, chunk_syms: &[char], start: usize, pos: u8) -> Vec<EffRule> {
         let get = |c: &[char]| {
+            // The user's letter shortcuts replace the engine's readings (docs/03 §6.7).
+            if let Some(r) = self.shortcuts.rules(c, self.params.p_gem) {
+                return r;
+            }
             // A lone apostrophe uses the seed's hamza readings (`SeedTables::load_binary_rules`).
             let mut r = if c == ['\''] {
                 self.seed.effective(c, pos, self.pi)
@@ -428,6 +435,7 @@ pub fn search_trie(lattice: &mut TrieLattice, query: &SearchQuery<'_>) -> Search
         pi,
         params,
         initial_emph: query.initial_emph,
+        shortcuts: &settings.shortcuts,
     };
     let known = |c: &[char]| ctx.known(c);
 
@@ -765,7 +773,10 @@ pub fn search_trie(lattice: &mut TrieLattice, query: &SearchQuery<'_>) -> Search
         syms,
         params.k_oov + 2,
         chlm.as_ref(),
-        query.initial_emph,
+        oov::Typing {
+            initial_emph: query.initial_emph,
+            shortcuts: &settings.shortcuts,
+        },
     );
     let mut oov_cands = Vec::new();
     for h in oov_hyps {
