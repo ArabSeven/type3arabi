@@ -13,6 +13,41 @@ Remaining for M7 acceptance: an Owner-run install/upgrade/uninstall of the MSI (
 still needs the Owner's runs. **Next gate: the Owner's manual test of 1.0.0-rc.2.** Only after that: public
 repository, public unsigned release, SignPath inquiry, signing workflow, Microsoft Store (Owner, 2026-09-25).
 
+## Work 2026-12-03 (cont.): tray icon (GitHub issue #1) + model 2026120301 — dev-installed, not released
+Owner (same day): implement a tray option after issue #1 (on by default, can be hidden from the tray itself, mode
+indicator, a decluttered menu of the main settings), rebuild the model now that Khanafer is CC BY 4.0, full regression
+check, then dev-install as the content of 1.1.5. Done (D74, D75; `9b66603`, `2ceb3e7`, `4b74f83` + this commit):
+- **Tray** (`9b66603`, `2ceb3e7`): ع / A in the taskbar's input indicator; click switches; right click: Arabic/Latin,
+  Dialect ▸, Typing ▸, Diacritics ▸, Learning ▸, Typing shortcuts…, Settings…, Hide this icon. One language (Arabic and
+  right to left when Windows is in Arabic). `[appearance] tray_icon` (default on); Settings → Keyboard shortcuts has the
+  switch back. Screenshots: `docs/evidence/tray-menu-{en,ar}-2026-12-03.png`.
+- **Model 2026120301** (`target/type3arabi-115.dat`, 62,095,040 bytes = 59.22 MB ≤ 60 MB, SHA-256 `ee62d19a…a9bb`,
+  `data/model.lock.toml`): LEV text from Shami + UFAL North Levantine added through the pipeline (`4b74f83`). Honest
+  note: Khanafer's 433 pairs were already in rc2 (as provisional), so its approval changes provenance only.
+
+Evidence (`t3a-cli eval`; dev/test `--dialect oracle --lenient`; 1.1.4 = code `563de43` + rc2 model, from the table below):
+| set | 1.1.4 | rc2 model, new code | **1.1.5 (new model, new code)** |
+|---|---|---|---|
+| held-out test, all (11,289) | 50.4 / 78.9 | 52.5 / 79.7 | **52.5 / 79.6** |
+| held-out test, LEV (1,971) | 65.1 / 90.8 | 65.6 / 91.5 | **66.0 / 91.6** |
+| held-out test, MAG (9,251) | 47.1 / 76.3 | 49.6 / 77.1 | 49.5 / 77.0 |
+| dev, all (11,250) | 49.9 / 78.5 | 51.9 / 79.4 | 51.9 / 79.3 |
+| regressions (23) | 69.6 / 78.3 | 100 / 100 | 100 / 100 |
+| smoke (235) | 84.7 / 97.4 | 84.7 / 97.9 | **85.5 / 97.9** |
+| everyday (158) | 80.4 / 94.9 | 79.7 / 97.5 | **80.4 / 97.5** |
+Row level vs rc2: smoke and everyday lose no row; fixed `tayeb`/`tayyeb` → طيب, `masari` → مصاري. Held-out MAG −0.1
+(≈ 9 rows: new LEV words take lexicon places under the 600k cap). EGY/MSA unchanged. Bench p50 0.066 ms, p99 0.767 ms.
+So 1.1.4 → 1.1.5 is +2.1 top-1 / +0.7 hit@5 held-out, +0.9 top-1 LEV, +2.6 hit@5 everyday; the new data's own share is
+small (+0.4 LEV held-out, +0.8 smoke). A re-tune on the new model (dev objective 0.7170 → 0.7217) was **rejected**:
+held-out all 53.1 / 80.4, but LEV 64.7, MSA 50.0, smoke 81.7, everyday 79.7 (`pipeline_data/exp/tune115`).
+Gates: fmt; clippy workspace + i686 `-D warnings`; `cargo test --workspace` green (t3a-tip 26 incl. 5 tray-menu tests);
+Settings clippy + 9 tests; `cargo deny` both workspaces; pipeline pytest 11; `tsf_harness` x64 + x86 × 3 rounds 0 failed
+(tray item, icon, tooltip, real menu read back, click/menu switching, a Diacritics change from the menu, Typing
+shortcuts… → Settings `--page shortcuts`, Hide and back); `imm32_harness` x64 0 failed.
+**Not verified by the agent:** the icon in the real taskbar (the input indicator is Windows' own; the harness drives the
+same COM calls), the Settings app's new switch in WebView2, any real-app test of this build.
+**Owner:** upload `model-2026120301/type3arabi.dat` before a 1.1.5 release (O26); try the dev install (O25).
+
 ## Work 2026-12-03: user feedback (Oscar) — special letters, typing shortcuts, learning, Settings (not released)
 Feedback forwarded by the Owner: `D` (ض) and `7'` (خ) are on the chart but did not lead; can shortcuts be remapped? The
 Owner also saw the last choice not always remembered. Done (D68–D72), all on `main`, **not released, not dev-installed**:
@@ -473,6 +508,9 @@ and active". Gate E2 numbers were near-reproducible (86.0% vs 86.4% claimed; eva
 - [x] Record baseline numbers in STATUS.md.
 
 ## Owner decisions recorded
+- **2026-12-03 (O13 reversed)**: After GitHub issue #1: build a tray option, on by default, with a mode indicator
+  (Arabic/Latin), a decluttered menu of the main settings and a way to hide it from the tray itself (D74). Khanafer is
+  confirmed CC BY 4.0: rebuild the model, full regression check, dev-install (1.1.5).
 - **2026-09-26 (O19 closed)**: Website analytics allowed: Cloudflare Web Analytics (cookieless, aggregate) on
   type3arabi.com only; the site's CSP now admits its beacon and the privacy page describes it (EN + AR). The Owner
   ruled no ADR is needed because the website is separate from the product. R10 is unchanged for every shipped binary:
@@ -522,9 +560,17 @@ and active". Gate E2 numbers were near-reproducible (86.0% vs 86.4% claimed; eva
 | O23 | VARabizi (Keleg et al., `romanized-arabic-5d`) has no data license: ask the authors for one (CC BY / CC BY-NC) so it can shape the model | `eval-only`, not fetched |
 | O24 | Native-speaker review of the new `data/eval/everyday.tsv` (158 hand-written rows, all dialects; written by an agent) | used as a secondary eval set; never for tuning |
 | O25 | Release 1.1.5 with the special-letter fixes, typing shortcuts and learning fixes (Work 2026-12-03)? | not released; waits for the Owner's dev-install test |
+| O26 | Upload the new model asset `model-2026120301/type3arabi.dat` (from `target/type3arabi-115.dat`, SHA-256 in `data/model.lock.toml`) before tagging 1.1.5 — release builds download it | not uploaded |
 | O18 | Contact channel: the site lists GitHub issues + Linktree; add a public email address? | No email published |
 
 ## Agent decisions (one line each: what, why)
+- D75: Model 2026120301 = rc2 inputs + Shami/UFAL LEV text (weight 1, the measured best within the 60 MB budget); rules
+  not retrained (no pair data changed) and the 2026-09-24 params kept: the re-tune gained only MAG and cost LEV, MSA,
+  smoke and everyday. `t3ap` fetches `mono_arabic` sources with pinned SHA-256 and normalizes them into their groups.
+- D74: Tray (O13 reversed): native input-indicator item, not Shell_NotifyIcon (no second icon, no process, R5); the menu
+  writes config.toml itself (temp + rename) and applies at once, so the tray does not depend on the Settings app;
+  per-thread mode kept (each app keeps its own, the icon shows the focused one); Arabic RTL via `MFT_RIGHTORDER` only
+  (with `TPM_LAYOUTRTL` too the menu mirrors back to LTR). `ensure_user_dir` is not called from the TIP: it runs icacls.
 - D73: Data research 2026-12 (one subagent, merged in `16484ef`): `docs/research/data-sources-2026-12.md`; 10 new
   registry entries (`786a3a7`); `everyday.tsv` (158 rows). Measured, not shipped: Shami + UFAL North-Levantine text gave
   LEV +0.6 top-1 in a trial build (needs pipeline fetchers and a model rebuild; backlog M2).
@@ -730,7 +776,7 @@ pass; the RC should change as little as possible between the Owner's test and re
   sinks in host apps, post-RC). Spikes S1/S3/S4/S5 re-runs and S2 (password fields) — Owner real-app checks.
 - M1: `auto` prior from GetUserGeoID (docs/03 §7.2) and persisting π (KIND_DIALECT records) — deferred: changes first-word
   ranking for every user; needs an eval design (O5 golden set) before shipping.
-- M1: tray Arabic/Latin mode item + OPENCLOSE compartment — **obsolete** (O13: no tray button).
+- M1: OPENCLOSE compartment (one mode for all apps) — tray item done 2026-12-03 (D74); the shared mode is still per thread.
 - M3: `3ilm` → now عالم, علم (#2), عيلم (#3) (was عيلم above علم): ranking retune deferred (re-tunes broke `ahlan`, D25).
 - M3: surrounding-text context (docs/02 §12.1) — only our own last commits are used; deferred.
 - M4: popup hover highlight and per-row ◌َ button; DPI-change handling — deferred (UI polish, post-RC). Dark theme and
