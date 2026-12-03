@@ -13,6 +13,39 @@ Remaining for M7 acceptance: an Owner-run install/upgrade/uninstall of the MSI (
 still needs the Owner's runs. **Next gate: the Owner's manual test of 1.0.0-rc.2.** Only after that: public
 repository, public unsigned release, SignPath inquiry, signing workflow, Microsoft Store (Owner, 2026-09-25).
 
+## Work 2026-12-03: user feedback (Oscar) — special letters, typing shortcuts, learning, Settings (not released)
+Feedback forwarded by the Owner: `D` (ض) and `7'` (خ) are on the chart but did not lead; can shortcuts be remapped? The
+Owner also saw the last choice not always remembered. Done (D68–D72), all on `main`, **not released, not dev-installed**:
+- Engine specials (D68): `7'` `5` `d'` `D`/`Dhaif` `Sout` `Tayeb` `thalj` `su'al` `mas'oul` `ra'is` lead as typed; a
+  stress test types every ≤ 3-symbol token over `adhtszkgy23679'DTSZH’` (and Backspace/retype) without a broken list.
+- Learning (D69): choices keep their marks and apostrophe keys; the store size limits were audited and are not the cause.
+- Seed floor (D70), data research merged (D73).
+- **Typing shortcuts** (D71): Settings → «اختصارات الكتابة / Typing shortcuts», overrides only: 11 presets, the user's own
+  letter (`x=خ`) and word (`mbrk=مبروك`) shortcuts, ideas that fill the form. Settings scrollbar and page width (D72).
+
+Evidence (release model `target/type3arabi-rc2.dat`; `t3a-cli eval … --data target/type3arabi-rc2.dat`, dev/test with
+`--dialect oracle --lenient`; baseline = 1.1.4 code `563de43` built in a temporary worktree, same model):
+| set | 1.1.4 top-1 / hit@5 | now top-1 / hit@5 |
+|---|---|---|
+| held-out `pipeline_data/eval/*.test.tsv` (11,289; run once, never tuned on) | 50.4% / 78.9% | **52.5% / 79.7%** |
+| dev `*.dev.tsv` (11,250; tuning) | 49.9% / 78.5% | 51.9% / 79.4% |
+| `data/eval/regressions.tsv` (23, 12 new) | 69.6% / 78.3% | 100% / 100% |
+| `data/eval/smoke.tsv` (235) | 84.7% / 97.4% | 84.7% / 97.9% |
+| `data/eval/everyday.tsv` (158, new) | 80.4% / 94.9% | 79.7% / 97.5% (one row lost: `akhbarak` → إخبارك first, اخبارك #2; backlog) |
+Bench (`t3a-cli bench --data target/type3arabi-rc2.dat`): keystroke p50 0.065 ms, p99 0.730 ms; with every preset and
+5 user shortcuts (`T3A_CONFIG=<file> t3a-cli bench …`) p99 0.706 ms (budget p99 ≤ 3.0 ms).
+Preset examples on the trained model (`T3A_CONFIG` with one preset, `t3a-cli repl`), all top-1: xkoun → شكون, nxof →
+نشوف, xaled → خالد, gahwa → قهوة, galb → قلب, gedid → جديد, dhaif → ضيف, 4oo → شو, 8ali → غالي, 'arab → عرب,
+'aref → عارف, video → ڤيديو, pizza → پيزا; word shortcuts sbkh/SBKH → صباح الخير, ya5 → يا أخي.
+Gates: `cargo fmt --check`; clippy workspace + i686 (tip, ui, hotkey, paths) `-D warnings`; `cargo test --workspace` all
+green (engine 83); Settings fmt + clippy + 7 tests; `cargo deny check` both workspaces (Settings lockfile: patch updates
+for RUSTSEC-2026-0594/0592 and a yanked crate, D72); `tsf_harness` x64 and x86: 0 failed; pipeline pytest 11 passed.
+Settings page checked in the browser pane against a stubbed backend (light and dark, add/validate/preset groups/ideas/
+save payload). **Not run:** `imm32_harness` (the TIP change is only what a commit records for learning: no sinks, edit
+sessions or popup code); the Settings app itself in Tauri/WebView2; any real-app test of this build.
+**Next (Owner):** dev-install and try `7'`, `D`, `d'`, a preset and an own shortcut, and the last-choice behaviour; then
+decide on a 1.1.5 release (O25).
+
 ## Release 1.1.4 (2026-10-15) — published, unsigned
 **Published:** https://github.com/ArabSeven/type3arabi/releases/tag/v1.1.4 (latest), annotated tag `v1.1.4` on `77280e4`
 (`main`; CI run 38706490094 all 6 jobs green), built by `release.yml` run 38708083485 (signing skipped).
@@ -480,15 +513,53 @@ and active". Gate E2 numbers were near-reproducible (86.0% vs 86.4% claimed; eva
 | O6 | Default Allah form: `shadda` (اللّه) vs `shadda_fatha` (اللَّه) vs `shadda_dagger` (اللّٰه) vs plain | `shadda` |
 | O7 | Default global activation hotkey (Ctrl+Alt+A) and in-IME toggle (Ctrl+Space) OK? | as stated |
 | O8 | Native-speaker review of `data/eval/smoke.tsv` and `data/seed/phrases.tsv` | pending (M2 task) |
-| O9 | Answers from the two provisional sources (Talafha et al.: email 2026-09-24; Khanafer: HF discussion #2, 2026-09-25) | Used under ADR-0011; on a decline: `blocked`, rebuild with `--exclude-provisional`, new release |
+| O9 | Answers from the two provisional sources (Talafha et al.: email 2026-09-24; Khanafer: HF discussion #2, 2026-09-25). **Khanafer answered: CC BY 4.0 (verified 2026-12-03, now `approved`)**; Talafha still open | Used under ADR-0011; on a decline: `blocked`, rebuild with `--exclude-provisional`, new release |
 | O16 | Make the repository public (the website's GitHub/Datasets/download links return 404 until then) and upload the model asset `model-2026092502/type3arabi.dat` | **Done 2026-09-25**: repo public, model asset uploaded, v1.0.0 published |
 | O17 | SignPath inquiry: ask whether the CC BY-NC-SA model (incl. provisional sources) inside the MSI is acceptable under "OSI license for all components" | Not contacted (O15) |
 | O20 | Arabic (101) at sign-in (D62): this PC's sign-in screen / system accounts keep their own list, en-US + Arabic (Jordan) with Arabic (101) (`HKU\.DEFAULT`; likely Windows setup — our code never wrote it). Test the suspected source: Settings › Time & language › Language & region › Administrative language settings › Copy settings › tick "Welcome screen and system accounts" (copies en-US + Arabic·Type3arabi; our TIP is not secure-mode, so the sign-in screen gets the plain base layout), then restart a few times | Companion unloads it within 10 s regardless (D62) |
 | O21 | ~~Release 1.1.3 with the IMM32 freeze fix (D65)?~~ **Decided 2026-10-06: yes** (Owner, after testing Subtitle Edit) | Released as 1.1.3 |
 | O22 | ~~Stale per-user x86 registration on this PC (`HKCU\Software\Classes\WOW6432Node\CLSID\{8A4B9277-…}` → repo i686 DLL)~~ **Done 2026-10-06: Owner deleted it**; 1.1.3 notes tell users how to check for it | — |
+| O23 | VARabizi (Keleg et al., `romanized-arabic-5d`) has no data license: ask the authors for one (CC BY / CC BY-NC) so it can shape the model | `eval-only`, not fetched |
+| O24 | Native-speaker review of the new `data/eval/everyday.tsv` (158 hand-written rows, all dialects; written by an agent) | used as a secondary eval set; never for tuning |
+| O25 | Release 1.1.5 with the special-letter fixes, typing shortcuts and learning fixes (Work 2026-12-03)? | not released; waits for the Owner's dev-install test |
 | O18 | Contact channel: the site lists GitHub issues + Linktree; add a public email address? | No email published |
 
 ## Agent decisions (one line each: what, why)
+- D73: Data research 2026-12 (one subagent, merged in `16484ef`): `docs/research/data-sources-2026-12.md`; 10 new
+  registry entries (`786a3a7`); `everyday.tsv` (158 rows). Measured, not shipped: Shami + UFAL North-Levantine text gave
+  LEV +0.6 top-1 in a trial build (needs pipeline fetchers and a model rebuild; backlog M2).
+- D72: Settings look (Owner: "the scroll bar feels off"): the stock Windows scrollbar (grey track, arrow buttons) is
+  replaced by a slim rounded thumb on a transparent track, theme-tinted, blue while dragged (`::-webkit-scrollbar`;
+  `scrollbar-width` removed, since Chromium ignores the pseudo-elements when it is set); `scrollbar-gutter: stable`; page
+  content capped at 820 px. Settings lockfile: `cookie` 0.18.3, `url` 2.5.9, `pin-project-lite` 0.2.19 (RUSTSEC-2026-0594
+  affects only forking processes, 0592 nested `blob:` URLs; neither applies here, updated anyway so `cargo deny` stays
+  green).
+- D71: Custom typing shortcuts (Owner request after Oscar's mail; docs/03 §6.7, docs/13 `[shortcuts]`, docs/05 §7).
+  `shortcuts.rs`: a letter shortcut (1–4 Latin → 1–3 Arabic letters) replaces the engine's readings of that chunk in
+  both searches (trie and OOV), shadda for a doubled combination; a word shortcut (whole typed word, case-insensitive)
+  is listed first as a learnable phrase, and the sticky last choice still wins. Presets (11) carry their own examples;
+  one per group (x, g, …). User entries replace a preset's reading of the same combination. Compiled when the config
+  changes (`EngineSettings.shortcuts`, an `Arc`), never on the keystroke path. Settings validates with the engine's
+  `parse_letter`/`parse_word` (reason in Arabic and English, faulty side outlined). The Settings window lists overrides
+  only. `T3A_CONFIG=<config.toml>` lets `t3a-cli` use a user config (shortcuts) against a trained model. Tests:
+  `shortcuts::*`, `session::tests::{letter_shortcuts_replace_the_engine_reading, word_shortcuts_lead_and_learning_still_wins,
+  shortcuts_never_break_special_combinations, preset_examples_use_the_preset_letters}`, Settings
+  `typing_shortcuts_are_validated`, config round trip.
+- D70: Seed floor (`a03afa5`, docs/03 §4.7): a seed reading scores at least `seed_floor` (0.25) × its seed probability, so
+  conventions EM erased (final -e → ة at P 0.003, z → ذ) come back without a rebuild; Iraqi ch also ج. Swept 0.1–0.5 on
+  dev.
+- D69: Learning (`0760c95`, docs/03 §9.1/§9.4). Audit of this PC's store (snapshot 1,046 keys, journal 598 CHOOSE + 54
+  NEG, CRCs ok): for all 426 journal keys the last choice is the sticky one, so the limits (50k keys, 4 choices/key,
+  256 KB journal) are not the cause. Causes fixed: choices were stored as base forms (choosing plain الله brought back
+  اللّه); the key dropped apostrophes (3'ali's choice pinned on 3ali); stale own-offsets after a compaction reload could
+  hide another app's record. Known by design: AppContainer apps do not learn (R7); a completion pick learns under the
+  partial key typed.
+- D68: Special letters (`9ed6dad`, docs/03 §3 step 2a, §4.6, §8 step 3). Apostrophe bound to a preceding digit (`7'` = خ);
+  after a letter splitting pays `p_digraph_split` (0.5) like th/sh/kh/gh/dh; whole-token `X'` and digraphs bound; lone
+  apostrophe = hamza seats or ع only; seed rows d' t' s' z' h' k' g' T' S' H'; seed chunks missing from the trained
+  table kept; compiled emphatic chunks were loaded as ASCII capitals (the OOV path never saw T/S/D/Z/H rules); a
+  token-initial capital T S D Z H blends the emphatic reading (`p_initial_emphatic` 0.8); an OOV reading leads when it
+  beats the best word by `oov_lead_margin` (9.0, swept 4–12 and ∞). Stress test over every ≤ 3-symbol token.
 - D67: Popup anchor (Owner report 2026-10-15, Google Docs). `update_text_rect` ignored docs/02 §9's "`TF_E_NOLAYOUT` ⇒
   keep previous position": every failed `GetTextExt` placed the popup at the caret, else the mouse pointer. Chrome
   answers `TS_E_NOLAYOUT` after each edit until the page reports character bounds, and sends layout changes all along,
@@ -642,6 +713,10 @@ and active". Gate E2 numbers were near-reproducible (86.0% vs 86.4% claimed; eva
 Triage 2026-09-25 (Owner: "clear the backlog"): done items are in D34–D44 and removed here; the rest is deferred with a
 reason. New TSF sinks or UI in host processes are deferred past the manual RC test on purpose (each needs an app-compat
 pass; the RC should change as little as possible between the Owner's test and release).
+- M3 (2026-12): `akhbarak` → إخبارك first, اخبارك #2 since the seed floor (D70); `sabah` does not give صباح; Lebanese
+  `sene`/`kilme` reach سنة/كلمة only at #3 — needs the floor inside `train-rules` and a model rebuild, not runtime tuning.
+- M2 (2026-12, D73): fetchers for `shami-corpus` and `ufal-north-levantine`, then a model rebuild (+0.6 LEV measured).
+- M8 (2026-12): remove the research subagent's worktree `.claude/worktrees/agent-a141505bada81e0b4` (branch merged).
 - M8 (test hygiene, found 2026-09-26): unit tests of the error log write "test error event" lines into the real
   `%LOCALAPPDATA%\Type3arabi\logs\errors.log`; point them at a temp dir.
 - M7 (Owner, needs UAC/real machines): install/upgrade/uninstall of rc.2 (`scripts/test-installer.ps1 -Uninstall`); fresh
@@ -668,6 +743,11 @@ pass; the RC should change as little as possible between the Owner's test and re
 - M7: Store listing text; `docs/releases/` notes per release.
 
 ## Session log
+- 2026-12-03 — Agent (Claude): user feedback (Oscar: `D`, `7'` did not lead; remapping?) and the Owner's learning report.
+  One data-research subagent (sources survey, everyday eval set; D73) while the engine's special letters were fixed and
+  stress-tested (D68), learning audited and fixed (D69), the seed floor added (D70), custom typing shortcuts built end to
+  end (D71) and the Settings scrollbar restyled (D72). Held-out test 50.4% → 52.5% top-1. Not released, not installed.
+  Next: Owner dev-install test, then O25.
 - 2026-10-15 — Agent (Claude): Owner's Google Docs diacritics-editor jump/no-apply investigated; not reproducible in
   RichEdit/IMM32 hosts, cause found in our NOLAYOUT handling vs Chrome's `GetTextExt` (D67), fixed, full gates green,
   dev-installed; Owner confirmed in Docs; released as 1.1.4 (published, latest). Next: Owner upgrade check from the
