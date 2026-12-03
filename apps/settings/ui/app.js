@@ -16,6 +16,8 @@ $$("nav button[data-page]").forEach((b) =>
 // ---- binding between the Settings object and the form
 function fill(s) {
   current = { ...s };
+  for (const k of ["shortcut_presets", "shortcut_letters", "shortcut_words"]) current[k] = [...(s[k] || [])];
+  renderShortcuts();
   $$("[data-key]").forEach((el) => {
     const v = s[el.dataset.key];
     if (el.type === "checkbox") el.checked = !!v;
@@ -27,6 +29,7 @@ function fill(s) {
 
 function collect() {
   const s = { ...current };
+  for (const k of ["shortcut_presets", "shortcut_letters", "shortcut_words"]) s[k] = [...current[k]];
   $$("[data-key]").forEach((el) => {
     const k = el.dataset.key;
     if (el.type === "checkbox") s[k] = el.checked;
@@ -159,6 +162,172 @@ $$("button.none").forEach((b) =>
 $('[data-key="global_hotkey_enabled"]').addEventListener("change", (e) => {
   $('[data-kind="hotkey"]').disabled = !e.target.checked;
 });
+
+// ---- typing shortcuts (docs/03 §6.7): presets, the user's own entries, ideas
+let presets = [];
+let scKind = "letter";
+const SC_HELP = {
+  letter: ["تُقرأ هذه الأحرف اللاتينية دائماً هكذا، في أي كلمة، بدلاً من قراءات «اكتب عربي» المعتادة.",
+    "These Latin letters are always read this way, inside any word, instead of Type3arabi's usual readings."],
+  word: ["عندما تكتب هذه الكلمة وحدها يظهر نصّك أولاً. تبقى الاقتراحات الأخرى في القائمة.",
+    "When you type this word on its own, your text comes first. The other suggestions stay in the list."],
+};
+// Ideas, not the engine's table: habits the engine cannot guess, and text you type often.
+const IDEAS = [
+  { kind: "letter", latin: "9", arabic: "ق", ar: "الرقم 9 عندك دائماً ق", en: "Your 9 always means ق" },
+  { kind: "letter", latin: "c", arabic: "ك", ar: "تكتب c بدل k", en: "You write c for k (French habit)" },
+  { kind: "word", latin: "mbrk", arabic: "مبروك", ar: "كلمة تكتبها كثيراً، باختصارك", en: "A word you type often, your way" },
+  { kind: "word", latin: "yslmo", arabic: "يسلمو إيديك", ar: "عبارة كاملة بكلمة واحدة", en: "A whole phrase from one word" },
+  { kind: "word", latin: "jessy", arabic: "جيسي", ar: "اسم بالتهجئة التي تريدها", en: "A name, spelled the way you want" },
+  { kind: "word", latin: "addr", arabic: "شارع الملك فهد، الرياض", ar: "عنوانك أو توقيعك كاملاً", en: "Your address or sign-off, in full" },
+];
+
+const el = (tag, props = {}, ...kids) => {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...kids);
+  return e;
+};
+
+function setScKind(kind) {
+  scKind = kind;
+  $$("[data-sc-kind]").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.scKind === kind)));
+  $("#sc-help-ar").textContent = SC_HELP[kind][0];
+  $("#sc-help-en").textContent = SC_HELP[kind][1];
+  $("#sc-latin").placeholder = kind === "letter" ? "x" : "sbkh";
+  $("#sc-arabic").placeholder = kind === "letter" ? "خ" : "صباح الخير";
+}
+$$("[data-sc-kind]").forEach((b) => b.addEventListener("click", () => setScKind(b.dataset.scKind)));
+
+function renderPresets() {
+  const box = $("#presets");
+  box.textContent = "";
+  for (const p of presets) {
+    const on = current?.shortcut_presets.includes(p.id);
+    const input = el("input", { type: "checkbox", checked: !!on });
+    input.dataset.preset = p.id;
+    input.addEventListener("change", () => {
+      let list = current.shortcut_presets.filter((id) => id !== p.id);
+      if (input.checked) {
+        // One preset per letter: switching x = خ on switches x = ش off.
+        const sameGroup = presets.filter((q) => q.group === p.group).map((q) => q.id);
+        list = list.filter((id) => !sameGroup.includes(id));
+        list.push(p.id);
+      }
+      current.shortcut_presets = list;
+      renderPresets();
+    });
+    // Examples are chips of their own (typed ← result), so Arabic and Latin never share a bidi run.
+    const examples = el("span", { className: "examples" },
+      ...(p.examples || []).map(([typed, result]) =>
+        el("span", { className: "ex" }, el("code", { textContent: typed, lang: "en" }), el("i", { textContent: "←" }),
+          el("b", { textContent: result, lang: "ar" }))));
+    const card = el("label", { className: `preset${on ? " on" : ""}` },
+      el("span", { className: "preset__text" },
+        el("b", { className: "preset__name", textContent: p.name_ar }),
+        el("small", { textContent: p.about_ar }),
+        el("small", { textContent: p.about_en, lang: "en" }),
+        examples),
+      input);
+    card.setAttribute("role", "listitem");
+    box.append(card);
+  }
+}
+
+function renderList() {
+  const box = $("#sc-list");
+  box.textContent = "";
+  const rows = [
+    ...current.shortcut_letters.map((e) => ["letter", e]),
+    ...current.shortcut_words.map((e) => ["word", e]),
+  ];
+  for (const [kind, entry] of rows) {
+    const i = entry.indexOf("=");
+    const latin = entry.slice(0, i), arabic = entry.slice(i + 1);
+    const del = el("button", { className: "secondary del", type: "button", title: "حذف / Delete" }, "×");
+    del.setAttribute("aria-label", `Delete ${latin}`);
+    del.addEventListener("click", () => {
+      const k = kind === "letter" ? "shortcut_letters" : "shortcut_words";
+      current[k] = current[k].filter((x) => x !== entry);
+      renderList();
+      status("حُذف — اضغط حفظ لتطبيقه", "Removed — press Save to apply");
+    });
+    const row = el("div", { className: `sc-row ${kind}` },
+      el("span", { className: "badge", textContent: kind === "letter" ? "حرف · Letter" : "كلمة · Word" }),
+      el("code", { className: "latin", textContent: latin, lang: "en" }),
+      el("span", { className: "arrow", textContent: "←" }),
+      el("span", { className: "arabic", textContent: arabic, lang: "ar" }),
+      del);
+    row.setAttribute("role", "listitem");
+    box.append(row);
+  }
+}
+
+function renderIdeas() {
+  const box = $("#ideas");
+  box.textContent = "";
+  for (const idea of IDEAS) {
+    const b = el("button", { className: "idea", type: "button" },
+      el("span", { className: "idea__pair" },
+        el("code", { textContent: idea.latin, lang: "en" }), " ← ", el("b", { textContent: idea.arabic, lang: "ar" })),
+      el("small", { textContent: idea.ar }),
+      el("small", { textContent: idea.en, lang: "en" }));
+    b.addEventListener("click", () => {
+      setScKind(idea.kind);
+      $$("#sc-latin, #sc-arabic").forEach((i) => i.classList.remove("invalid"));
+      $("#sc-latin").value = idea.latin;
+      $("#sc-arabic").value = idea.arabic;
+      $("#sc-arabic").focus();
+      status("عدّل الاقتراح إن أردت ثم اضغط إضافة", "Adjust it if you like, then press Add");
+    });
+    box.append(b);
+  }
+}
+
+function renderShortcuts() {
+  if (!current) return;
+  renderPresets();
+  renderList();
+}
+
+async function addShortcut() {
+  const latinEl = $("#sc-latin"), arabicEl = $("#sc-arabic");
+  const latin = latinEl.value.trim(), arabic = arabicEl.value.trim();
+  latinEl.classList.remove("invalid");
+  arabicEl.classList.remove("invalid");
+  let problem = null;
+  try {
+    problem = await invoke("check_typing_shortcut", { kind: scKind, latin, arabic });
+  } catch {
+    problem = ["تعذّر التحقّق من الاختصار", "the shortcut could not be checked", "latin"];
+  }
+  if (problem) {
+    (problem[2] === "arabic" ? arabicEl : latinEl).classList.add("invalid");
+    status(`${problem[0]}\u200F`, problem[1], "err");
+    return;
+  }
+  const k = scKind === "letter" ? "shortcut_letters" : "shortcut_words";
+  const entry = `${latin}=${arabic}`;
+  const sameLatin = (x) => x.slice(0, x.indexOf("=")).toLowerCase() === latin.toLowerCase();
+  if (current[k].includes(entry)) {
+    status("هذا الاختصار موجود", "That shortcut is already in your list", "err");
+    return;
+  }
+  const also = current[k].some(sameLatin);
+  current[k] = [...current[k], entry];
+  latinEl.value = "";
+  arabicEl.value = "";
+  renderList();
+  status(also ? "أُضيف كخيار آخر لنفس الأحرف — اضغط حفظ لتطبيقه" : "أُضيف — اضغط حفظ لتطبيقه",
+    also ? "Added as another choice for the same letters — press Save to apply" : "Added — press Save to apply", "ok");
+  latinEl.focus();
+}
+$("#sc-add").addEventListener("click", addShortcut);
+["#sc-latin", "#sc-arabic"].forEach((s) => {
+  $(s).addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addShortcut(); } });
+  $(s).addEventListener("input", () => $(s).classList.remove("invalid"));
+});
+setScKind("letter");
+renderIdeas();
 
 // ---- actions
 $("#save").addEventListener("click", async () => {
@@ -306,6 +475,7 @@ window.addEventListener("focus", () => refreshKeyboard());
 // ---- startup
 (async () => {
   renderHistory();
+  try { presets = await invoke("shortcut_presets"); } catch { presets = []; }
   fill(await invoke("get_settings"));
   refreshKeyboard();
   const a = await invoke("about");

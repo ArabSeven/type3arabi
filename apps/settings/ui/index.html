@@ -10,6 +10,7 @@
     <div class="brand"><img src="logo-mark.png" alt=""><div><b>اكتب <span>عربي</span></b><small>Type3arabi</small></div></div>
     <button data-page="keyboard" class="active">الاختصارات<small lang="en">Keyboard shortcuts</small></button>
     <button data-page="typing">الكتابة<small>Typing</small></button>
+    <button data-page="shortcuts">اختصارات الكتابة<small>Typing shortcuts</small></button>
     <button data-page="style">التشكيل<small>Diacritics</small></button>
     <button data-page="learning">التعلّم والخصوصية<small>Learning &amp; privacy</small></button>
     <button data-page="about">حول<small>About</small></button>
@@ -82,6 +83,35 @@
           <option value="MSA">فصحى / MSA</option>
         </select></div>
       <div class="row"><label>إظهار اسم اللهجة في القائمة<small>Show the dialect badge</small></label><input type="checkbox" data-key="show_dialect_badge"></div>
+    </section>
+
+    <!-- Typing shortcuts (docs/03 §6.7): the user's overrides only, never the engine's own table -->
+    <section id="shortcuts" class="page">
+      <h1>اختصارات الكتابة <small>Typing shortcuts</small></h1>
+      <p class="hint"><span>علّم «اكتب عربي» طريقتك في الكتابة. تظهر هنا تعديلاتك فقط، وكل ما عداها يعمل كالمعتاد.</span><span lang="en">Teach Type3arabi how you write. Only your own changes are listed here; everything else works as usual.</span></p>
+
+      <h2>إعدادات جاهزة <small>Presets</small></h2>
+      <div class="presets" id="presets" role="list"></div>
+
+      <h2>اختصاراتك <small>Your shortcuts</small></h2>
+      <div class="panel sc-add">
+        <div class="seg" role="radiogroup" aria-label="Shortcut kind">
+          <button type="button" role="radio" data-sc-kind="letter" aria-checked="true">حرف <span lang="en">Letter</span></button>
+          <button type="button" role="radio" data-sc-kind="word" aria-checked="false">كلمة <span lang="en">Word</span></button>
+        </div>
+        <div class="sc-fields">
+          <label class="field"><span>تكتب <span lang="en">You type</span></span><input id="sc-latin" dir="ltr" lang="en" autocomplete="off" spellcheck="false" maxlength="24" placeholder="x"></label>
+          <span class="arrow" aria-hidden="true">←</span>
+          <label class="field"><span>فيظهر <span lang="en">You get</span></span><input id="sc-arabic" dir="rtl" lang="ar" autocomplete="off" spellcheck="false" maxlength="80" placeholder="خ"></label>
+          <button id="sc-add" type="button">إضافة <span lang="en">Add</span></button>
+        </div>
+        <small id="sc-help-ar"></small>
+        <small id="sc-help-en" lang="en"></small>
+      </div>
+      <div class="sc-list" id="sc-list" role="list" aria-label="Your shortcuts"></div>
+
+      <h2>أفكار <small>Ideas — click one to fill the form</small></h2>
+      <div class="ideas" id="ideas"></div>
     </section>
 
     <!-- Style -->

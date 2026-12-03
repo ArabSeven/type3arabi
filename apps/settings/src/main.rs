@@ -5,6 +5,7 @@
 
 use serde::{Deserialize, Serialize};
 use t3a_engine::config::{is_chord, reserved_shortcut};
+use t3a_engine::shortcuts::{self, PRESETS};
 use t3a_engine::{Config, UserStore};
 
 /// The settings the UI edits (a subset of `Config`; untouched keys are preserved on save).
@@ -37,6 +38,10 @@ struct Settings {
     sticky_last_choice: bool,
     use_surrounding_text: bool,
     remove_stray_keyboards: bool,
+    // Typing shortcuts (docs/03 §6.7): preset ids and the user's own `latin=arabic` entries.
+    shortcut_presets: Vec<String>,
+    shortcut_letters: Vec<String>,
+    shortcut_words: Vec<String>,
 }
 
 impl From<&Config> for Settings {
@@ -65,6 +70,9 @@ impl From<&Config> for Settings {
             sticky_last_choice: c.sticky_last_choice,
             use_surrounding_text: c.use_surrounding_text,
             remove_stray_keyboards: c.remove_stray_keyboards,
+            shortcut_presets: c.shortcut_presets.clone(),
+            shortcut_letters: c.shortcut_letters.clone(),
+            shortcut_words: c.shortcut_words.clone(),
         }
     }
 }
@@ -124,7 +132,86 @@ fn validate(s: &Settings) -> Vec<String> {
     if !(5..=9).contains(&s.candidates_per_page) {
         errors.push("candidates_per_page: 5 to 9".into());
     }
+    let mut groups = Vec::new();
+    for id in &s.shortcut_presets {
+        match shortcuts::preset(id) {
+            None => errors.push(format!("{id}: unknown preset")),
+            Some(p) if groups.contains(&p.group) => errors.push(format!(
+                "{}: only one preset can change {}",
+                p.name_en, p.group
+            )),
+            Some(p) => groups.push(p.group),
+        }
+    }
+    for (kind, list) in [("letter", &s.shortcut_letters), ("word", &s.shortcut_words)] {
+        if list.len()
+            > if kind == "letter" {
+                shortcuts::MAX_LETTERS
+            } else {
+                shortcuts::MAX_WORDS
+            }
+        {
+            errors.push(format!("too many {kind} shortcuts"));
+        }
+        for e in list.iter() {
+            let (l, a) = shortcuts::split_entry(e).unwrap_or((e, ""));
+            if let Some([_, en, _]) = check_typing_shortcut(kind.into(), l.into(), a.into()) {
+                errors.push(format!("{l} → {a}: {en}"));
+            }
+        }
+    }
     errors
+}
+
+/// A built-in typing-shortcut preset, as the UI lists it.
+#[derive(Serialize)]
+struct PresetInfo {
+    id: &'static str,
+    group: &'static str,
+    name_en: &'static str,
+    name_ar: &'static str,
+    about_en: &'static str,
+    about_ar: &'static str,
+    /// `[typed, result]` pairs: the preset's examples, or its words.
+    examples: Vec<[&'static str; 2]>,
+}
+
+#[tauri::command]
+fn shortcut_presets() -> Vec<PresetInfo> {
+    PRESETS
+        .iter()
+        .map(|p| PresetInfo {
+            id: p.id,
+            group: p.group,
+            name_en: p.name_en,
+            name_ar: p.name_ar,
+            about_en: p.about_en,
+            about_ar: p.about_ar,
+            examples: (if p.examples.is_empty() {
+                p.words
+            } else {
+                p.examples
+            })
+            .iter()
+            .map(|&(l, a)| [l, a])
+            .collect(),
+        })
+        .collect()
+}
+
+/// Why a typing shortcut cannot be used — `[Arabic, English, "latin" | "arabic" (the side at fault)]` —
+/// or `None` if it can. `kind`: "letter" or "word" (docs/03 §6.7).
+#[tauri::command]
+fn check_typing_shortcut(kind: String, latin: String, arabic: String) -> Option<[String; 3]> {
+    let r = if kind == "letter" {
+        shortcuts::parse_letter(latin.trim(), arabic.trim()).map(|_| ())
+    } else {
+        shortcuts::parse_word(latin.trim(), arabic.trim()).map(|_| ())
+    };
+    r.err().map(|e| {
+        let side = if e.latin { "latin" } else { "arabic" };
+        [e.ar.to_string(), e.en.to_string(), side.to_string()]
+    })
 }
 
 #[tauri::command]
@@ -201,6 +288,9 @@ fn save_settings(settings: Settings) -> Result<(), Vec<String>> {
     c.sticky_last_choice = s.sticky_last_choice;
     c.use_surrounding_text = s.use_surrounding_text;
     c.remove_stray_keyboards = s.remove_stray_keyboards;
+    c.shortcut_presets = s.shortcut_presets;
+    c.shortcut_letters = s.shortcut_letters;
+    c.shortcut_words = s.shortcut_words;
 
     let path = t3a_paths::config_path();
     let _ = t3a_paths::ensure_user_dir();
@@ -556,6 +646,8 @@ fn main() {
             defaults,
             check_chord,
             check_shortcut,
+            shortcut_presets,
+            check_typing_shortcut,
             save_settings,
             wipe_learning,
             export_learning,
@@ -640,5 +732,32 @@ not json
         let e = validate(&s);
         assert!(e.iter().any(|m| m.contains("two actions")));
         assert!(e.iter().any(|m| m.starts_with("key_commit_harakat")));
+    }
+
+    /// Typing shortcuts (docs/03 §6.7): bad entries and two presets for one letter are refused.
+    #[test]
+    fn typing_shortcuts_are_validated() {
+        let mut s = Settings::from(&Config::default());
+        s.shortcut_presets = vec!["x-sheen".into(), "greetings".into()];
+        s.shortcut_letters = vec!["x=خ".into(), "D=ض".into()]; // U+062E, U+0636
+        s.shortcut_words = vec!["ya5=يا أخي".into()];
+        assert!(validate(&s).is_empty(), "{:?}", validate(&s));
+        s.shortcut_presets.push("x-khaa".into());
+        s.shortcut_presets.push("nope".into());
+        s.shortcut_letters.push("abcde=خ".into());
+        s.shortcut_words.push("hi=a, b".into());
+        let e = validate(&s);
+        assert_eq!(e.len(), 4, "{e:?}");
+        let side = |k: &str, l: &str, a: &str| {
+            check_typing_shortcut(k.into(), l.into(), a.into()).map(|e| e[2].clone())
+        };
+        assert_eq!(side("letter", "x", "خَ").as_deref(), Some("arabic")); // U+062E U+064E: harakat
+        assert_eq!(side("letter", "abcde", "خ").as_deref(), Some("latin"));
+        assert_eq!(side("word", "42", "مرحبا").as_deref(), Some("latin"));
+        assert_eq!(
+            check_typing_shortcut("word".into(), " mbrk ".into(), "مبروك".into()),
+            None
+        );
+        assert_eq!(shortcut_presets().len(), PRESETS.len());
     }
 }
