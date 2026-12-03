@@ -280,8 +280,11 @@ impl UserStore {
                 *s = stamp;
             }
             if let Ok(mut o) = self.own.lock() {
-                // Our records up to `offset` are in the reloaded model now.
-                o.retain(|&p| p >= offset);
+                // Our records up to `offset` are in the reloaded model now. Offsets beyond the current
+                // journal belong to the journal before a compaction: kept, they would hide another
+                // app's record written at the same offset later (bug 2026-12).
+                let len_now = std::fs::metadata(&journal_path).map_or(0, |m| m.len());
+                o.retain(|&p| p >= offset && p < len_now);
             }
             return;
         }
@@ -329,13 +332,21 @@ impl UserStore {
         // Send to persistent writer if not read-only
         if let Some(ref tx) = self.tx {
             let ts = current_timestamp();
-            if let Some(rec) = JournalRecord::new(KIND_CHOOSE, ts, key, word) {
+            let rec = JournalRecord::new(KIND_CHOOSE, ts, key, word).or_else(|| {
+                JournalRecord::new(KIND_CHOOSE, ts, key, &crate::arabic::strip_marks(word))
+            });
+            if let Some(rec) = rec {
                 let _ = tx.send(rec);
             }
             if rank > 0 && navigated {
                 if let Some(t) = top {
-                    if t != word {
-                        if let Some(rec) = JournalRecord::new(KIND_NEGATIVE, ts, key, t) {
+                    if crate::arabic::strip_marks(t) != crate::arabic::strip_marks(word) {
+                        if let Some(rec) = JournalRecord::new(
+                            KIND_NEGATIVE,
+                            ts,
+                            key,
+                            &crate::arabic::strip_marks(t),
+                        ) {
                             let _ = tx.send(rec);
                         }
                     }

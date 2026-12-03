@@ -131,6 +131,8 @@ impl LatinBuffer {
     }
 
     /// Normalized key as a `String` with emphatics lowered back to ASCII (for phrase / user-model keys).
+    /// Apostrophes stay: `3'ali` (غالي) and `3ali` (عالي) are different words, and learning one must
+    /// not pin it on the other (bug 2026-12; keys learned before kept no apostrophe).
     pub fn key(&self) -> String {
         self.syms
             .iter()
@@ -142,7 +144,6 @@ impl LatinBuffer {
                 EMPH_H => 'h',
                 c => c,
             })
-            .filter(|&c| c != '\'')
             .collect()
     }
 
@@ -235,6 +236,8 @@ mod tests {
         assert_eq!(buf("7abibiiiii").key(), "7abibii");
         assert_eq!(buf("chérie").key(), "cherie");
         assert_eq!(buf("3’").syms(), &['3', '\'']);
+        assert_eq!(buf("3'ali").key(), "3'ali");
+        assert_ne!(buf("3’ali").key(), buf("3ali").key());
     }
 
     #[test]

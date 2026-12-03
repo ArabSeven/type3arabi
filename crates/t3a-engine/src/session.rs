@@ -206,6 +206,8 @@ pub struct Commit {
     pub trailing: Trailing,
     pub key: String,
     pub base: String,
+    /// The candidate as it was listed (marks kept, before `WithHarakat`): what learning remembers.
+    pub shown: String,
     pub rank: usize,
     pub kind: CandidateKind,
     pub learnable: bool,
@@ -320,7 +322,8 @@ impl<'e> Session<'e> {
                 text: raw.clone(),
                 trailing: Trailing::None,
                 key: String::new(),
-                base: raw,
+                base: raw.clone(),
+                shown: raw,
                 rank: 0,
                 kind: CandidateKind::RawLatin,
                 learnable: false,
@@ -337,10 +340,10 @@ impl<'e> Session<'e> {
             (CommitHow::Space, _) => Trailing::Space,
             _ => Trailing::None,
         };
-        let base = if c.kind == CandidateKind::RawLatin {
-            RAW_LATIN.to_string()
+        let (base, shown) = if c.kind == CandidateKind::RawLatin {
+            (RAW_LATIN.to_string(), RAW_LATIN.to_string())
         } else {
-            c.base.clone()
+            (c.base.clone(), c.text.clone())
         };
         let learnable = !matches!(
             c.kind,
@@ -371,6 +374,7 @@ impl<'e> Session<'e> {
             trailing,
             key: self.list.key.clone(),
             base,
+            shown,
             rank: index,
             kind: c.kind,
             learnable,
@@ -674,7 +678,11 @@ impl<'e> Session<'e> {
             if let Some(w) = user.sticky(&key).filter(|w| !w.is_empty()) {
                 if w == RAW_LATIN {
                     raw_first = true;
-                } else if let Some(pos) = styled.iter().position(|c| c.base == w) {
+                } else if let Some(pos) = styled.iter().position(|c| c.text == w).or_else(|| {
+                    // Learned before 2026-12 (base forms only) or not listed with these marks.
+                    let b = crate::arabic::strip_marks(&w);
+                    styled.iter().position(|c| c.base == b)
+                }) {
                     let c = styled.remove(pos);
                     styled.insert(0, c);
                 } else {
@@ -683,7 +691,7 @@ impl<'e> Session<'e> {
                         Candidate {
                             word: None,
                             text: w.clone(),
-                            base: w,
+                            base: crate::arabic::strip_marks(&w),
                             kind: CandidateKind::Custom,
                             score: f32::MAX,
                             hyp: None,
@@ -819,6 +827,47 @@ mod tests {
         u.record(&c.key, &c.base, c.rank, true, Some(&l.items[0].base));
         type_word(&mut s, "hala2", &u);
         assert_eq!(s.candidates().items[0].base, want);
+    }
+
+    /// Bug 2026-12 (Owner: "the last choice is not always respected"). (1) Choosing the plain
+    /// الله over the styled اللّه came back as اللّه (sticky matched base forms). (2) A choice for
+    /// `3'ali` was pinned on `3ali` (the key dropped apostrophes).
+    #[test]
+    fn sticky_respects_marks_and_apostrophes() {
+        let e = Engine::builtin();
+        let mut u = MemoryUser::new();
+        let mut s = Session::new(&e, EngineSettings::default());
+        s.set_dialect(fixed_profile(Dialect::Lev));
+        type_word(&mut s, "allah", &u);
+        let l = s.candidates().clone();
+        // U+0627 U+0644 U+0644 U+0647 (plain), listed after the styled U+0651 form
+        let plain = l.items.iter().position(|c| c.text == "الله").unwrap();
+        assert!(plain > 0, "{:?}", texts(&l));
+        let top = l.items[0].text.clone();
+        let c = s.commit(plain, CommitHow::Space);
+        assert_eq!(c.shown, "الله");
+        u.record(&c.key, &c.shown, c.rank, true, Some(&top));
+        type_word(&mut s, "allah", &u);
+        assert_eq!(s.candidates().items[0].text, "الله");
+        s.reset();
+
+        type_word(&mut s, "3'ali", &u);
+        let l = s.candidates().clone();
+        let pick = l.len() - 2; // a non-default choice
+        let c = s.commit(pick, CommitHow::Space);
+        u.record(&c.key, &c.shown, c.rank, true, Some(&l.items[0].text));
+        type_word(&mut s, "3ali", &NoUser);
+        let fresh = s.candidates().items[0].text.clone();
+        s.reset();
+        type_word(&mut s, "3ali", &u);
+        assert_eq!(
+            s.candidates().items[0].text,
+            fresh,
+            "3'ali learning leaked to 3ali"
+        );
+        s.reset();
+        type_word(&mut s, "3'ali", &u);
+        assert_eq!(s.candidates().items[0].text, c.shown);
     }
 
     /// User feedback 2026-12 (Oscar): `7'`, `d'` and a capital `D` did not lead with خ / ض

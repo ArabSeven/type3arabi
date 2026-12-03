@@ -1520,8 +1520,9 @@ impl TextService_Impl {
             let idx = s.selected;
             let list = s.session.candidates();
             let latin = list.raw.clone();
-            let top = list.items.first().map(|c| c.base.clone());
-            let picked_base = list.items.get(idx).map(|c| c.base.clone());
+            // Learning remembers candidates as listed, marks kept (docs/03 §9.1, bug 2026-12).
+            let top = list.items.first().map(|c| c.text.clone());
+            let picked_base = list.items.get(idx).map(|c| c.text.clone());
             let list_key = list.key.clone();
             let (text, key, base, trailing_space, learnable) = match s.tashkeel.take() {
                 Some(ed) => {
@@ -1539,7 +1540,7 @@ impl TextService_Impl {
                 None => {
                     let c = s.session.commit(idx, how);
                     let space = c.trailing == Trailing::Space;
-                    (c.text, c.key, c.base, space, c.learnable)
+                    (c.text, c.key, c.shown, space, c.learnable)
                 }
             };
             // R9: no learning on the secure desktop, in private (IS_PRIVATE) or Latin-only fields.

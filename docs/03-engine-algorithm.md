@@ -272,9 +272,13 @@ open-addressing table of `(fingerprint: u32, q: u8, order: u8)`; `≤ 600k` entr
 - `word_counts: map WordRef → (count: u32, last_ts: u32)`
 - `custom: list of CustomWord { arabic, latin_hints[], dialect_mask, added_ts }`
 - `pi: [f32; 6]`
-`LatinKey` = normalized buffer, lowercase ASCII, ≤ 32 bytes (longer ⇒ not learned).
-`WordRef` = the **undiacritized Arabic string** (not a lexicon id — ids change between data builds).
-Resolved to a lexicon id lazily and cached.
+`LatinKey` = normalized buffer, lowercase ASCII, apostrophes kept (`3'ali` ≠ `3ali`, 2026-12), ≤ 32 bytes
+(longer ⇒ not learned).
+`WordRef` = the Arabic string (not a lexicon id — ids change between data builds). Since 2026-12 a
+**choice keeps the candidate exactly as it was listed** (tanween, sacred styling: شكرا vs شكراً, الله vs
+اللّه are different choices); `c(L,w)`, `c(w)` and `neg` compare base forms. Sticky (§8 step 4) moves the
+candidate whose display text equals the choice, else the first with the same base form (records written
+before 2026-12 hold base forms). A choice longer than a journal record (84 bytes) is stored as its base form.
 
 ### 9.2 Features
 `decay(t) = 0.5 ^ (age_days / params.user_half_life_days)` (90).

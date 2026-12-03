@@ -167,14 +167,14 @@ fn repl(args: &[String]) -> i32 {
             };
             if let Ok(i) = n.trim().parse::<usize>() {
                 session.restore(&last_word, &user);
-                let top = session.candidates().items.first().map(|c| c.base.clone());
+                let top = session.candidates().items.first().map(|c| c.text.clone());
                 let how = if harakat {
                     CommitHow::WithHarakat
                 } else {
                     CommitHow::Space
                 };
                 let c = session.commit(i.saturating_sub(1), how);
-                user.record(&c.key, &c.base, c.rank, c.rank > 0, top.as_deref());
+                user.record(&c.key, &c.shown, c.rank, c.rank > 0, top.as_deref());
                 println!("  ⇒ «{}»", c.text);
             }
             continue;

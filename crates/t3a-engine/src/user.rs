@@ -1,6 +1,7 @@
 //! User model (docs/03 §9): `MemoryUser` implements the scoring and update rules in memory and its
 //! snapshot encoding; `store::UserStore` persists it (journal + snapshot) across processes.
 
+use crate::arabic::strip_marks;
 use std::collections::HashMap;
 
 /// What the ranking needs from the user model.
@@ -47,7 +48,9 @@ impl MemoryUser {
         Self::default()
     }
 
-    /// Record a commit (docs/03 §9.3). `word` is the base form (or `RAW_LATIN`); `top` is the rank-1 base form.
+    /// Record a commit (docs/03 §9.3). `word` is the chosen candidate as it was listed (its marks
+    /// kept: شكراً and شكرا, اللّه and الله are different choices; or `RAW_LATIN`); `top` is the rank-1
+    /// candidate. Scores and negative evidence work on base forms, the sticky slot keeps the exact text.
     pub fn record(
         &mut self,
         key: &str,
@@ -74,16 +77,14 @@ impl MemoryUser {
         }
         list.sort_by_key(|c| std::cmp::Reverse(c.last));
         list.truncate(4);
-        *self.words.entry(word.to_string()).or_default() += 1;
+        let base = strip_marks(word);
+        *self.words.entry(base.clone()).or_default() += 1;
         // Choosing w explicitly clears any earlier negative evidence against it (docs/03 §9.3).
-        self.neg.remove(&(key.to_string(), word.to_string()));
+        self.neg.remove(&(key.to_string(), base.clone()));
         if rank > 0 && navigated {
-            if let Some(t) = top {
-                if t != word {
-                    *self
-                        .neg
-                        .entry((key.to_string(), t.to_string()))
-                        .or_default() += 1;
+            if let Some(t) = top.map(strip_marks) {
+                if t != base {
+                    *self.neg.entry((key.to_string(), t)).or_default() += 1;
                 }
             }
         }
@@ -94,23 +95,23 @@ impl MemoryUser {
     /// Replay of a journal NEGATIVE record: `word` was rank 1 for `key` and the user navigated
     /// past it. Only the negative evidence is recorded — never a choice (docs/03 §9.3).
     pub fn record_negative(&mut self, key: &str, word: &str) {
+        let word = strip_marks(word);
         if key.len() > 32 || word.is_empty() {
             return;
         }
-        *self
-            .neg
-            .entry((key.to_string(), word.to_string()))
-            .or_default() += 1;
+        *self.neg.entry((key.to_string(), word)).or_default() += 1;
     }
 }
 
 impl UserScorer for MemoryUser {
     fn usr(&self, key: &str, word: &str) -> f32 {
-        let c = self
-            .choices
-            .get(key)
-            .and_then(|l| l.iter().find(|c| c.word == word))
-            .map_or(0, |c| c.count) as f32;
+        // `word` is a base form; choices may carry marks (شكراً and شكرا both count for شكرا).
+        let c = self.choices.get(key).map_or(0, |l| {
+            l.iter()
+                .filter(|c| c.word == word || strip_marks(&c.word) == word)
+                .map(|c| c.count)
+                .sum::<u32>()
+        }) as f32;
         let cw = *self.words.get(word).unwrap_or(&0) as f32;
         let n = *self
             .neg
@@ -123,7 +124,7 @@ impl UserScorer for MemoryUser {
         let last = self.choices.get(key)?.first()?;
         let negated = self
             .neg
-            .get(&(key.to_string(), last.word.clone()))
+            .get(&(key.to_string(), strip_marks(&last.word)))
             .copied()
             .unwrap_or(0);
         (negated == 0).then(|| last.word.clone())
@@ -385,6 +386,23 @@ mod tests {
         assert!(u.usr("hala2", "هلق") > u.usr("hala2", "هلأ"));
         u.record("hala2", "هلأ", 1, true, Some("هلق"));
         assert_eq!(u.sticky("hala2").as_deref(), Some("هلأ"));
+    }
+
+    /// Bug 2026-12 (Owner: "the last choice is not always respected"): a choice that differs from
+    /// another candidate only by marks (plain شكرا vs شكراً, الله vs اللّه) must come back exactly.
+    #[test]
+    fn sticky_keeps_the_chosen_marks() {
+        let mut u = MemoryUser::new();
+        // U+0634 U+0643 U+0631 U+0627 (+ U+064B tanween): the user picks the plain form
+        u.record("shukran", "شكرا", 1, true, Some("شكراً"));
+        assert_eq!(u.sticky("shukran").as_deref(), Some("شكرا"));
+        u.record("shukran", "شكراً", 1, true, Some("شكرا"));
+        assert_eq!(u.sticky("shukran").as_deref(), Some("شكراً"));
+        // Scores are per base form: both choices count for شكرا.
+        assert!(u.usr("shukran", "شكرا") > u.usr("shukran", "شكور"));
+        // U+0627 U+0644 U+0644 (U+0651) U+0647: plain chosen over the styled top
+        u.record("allah", "الله", 1, true, Some("اللّه"));
+        assert_eq!(u.sticky("allah").as_deref(), Some("الله"));
     }
 
     #[test]
