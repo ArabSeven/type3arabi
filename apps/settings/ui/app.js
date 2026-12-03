@@ -6,12 +6,13 @@ const $$ = (s) => [...document.querySelectorAll(s)];
 let current = null;
 
 // ---- navigation
-$$("nav button[data-page]").forEach((b) =>
-  b.addEventListener("click", () => {
-    $$("nav button").forEach((x) => x.classList.toggle("active", x === b));
-    $$(".page").forEach((p) => p.classList.toggle("active", p.id === b.dataset.page));
-  })
-);
+function showPage(id) {
+  const b = $(`nav button[data-page="${id}"]`);
+  if (!b) return;
+  $$("nav button").forEach((x) => x.classList.toggle("active", x === b));
+  $$(".page").forEach((p) => p.classList.toggle("active", p.id === id));
+}
+$$("nav button[data-page]").forEach((b) => b.addEventListener("click", () => showPage(b.dataset.page)));
 
 // ---- binding between the Settings object and the form
 function fill(s) {
@@ -470,13 +471,22 @@ $("#add-keyboard").addEventListener("click", async () => {
   }
   refreshKeyboard();
 });
-window.addEventListener("focus", () => refreshKeyboard());
+// Settings changed elsewhere (the tray menu writes config.toml too): show them when this window comes
+// back, unless the form has unsaved edits.
+async function refreshSettings() {
+  if (!current || JSON.stringify(collect()) !== JSON.stringify(current)) return;
+  let s;
+  try { s = await invoke("get_settings"); } catch { return; }
+  if (JSON.stringify(s) !== JSON.stringify(current)) fill(s);
+}
+window.addEventListener("focus", () => { refreshKeyboard(); refreshSettings(); });
 
 // ---- startup
 (async () => {
   renderHistory();
   try { presets = await invoke("shortcut_presets"); } catch { presets = []; }
   fill(await invoke("get_settings"));
+  try { const page = await invoke("initial_page"); if (page) showPage(page); } catch { /* first page */ }
   refreshKeyboard();
   const a = await invoke("about");
   $("#about-info").innerHTML = "";

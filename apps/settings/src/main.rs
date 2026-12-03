@@ -18,6 +18,8 @@ struct Settings {
     key_commit_latin: String,
     key_open_tashkeel: String,
     key_commit_harakat: String,
+    /// The ع / A mode icon and its menu in the taskbar (docs/05 §6).
+    tray_icon: bool,
     // Typing
     inline_preview: String,
     candidates_per_page: i64,
@@ -53,6 +55,7 @@ impl From<&Config> for Settings {
             key_commit_latin: c.key_commit_latin.clone(),
             key_open_tashkeel: c.key_open_tashkeel.clone(),
             key_commit_harakat: c.key_commit_harakat.clone(),
+            tray_icon: c.tray_icon,
             inline_preview: c.inline_preview.clone(),
             candidates_per_page: c.candidates_per_page,
             predictive_completions: c.predictive_completions,
@@ -219,6 +222,25 @@ fn get_settings() -> Settings {
     Settings::from(&load())
 }
 
+/// The page to open first: `--page <id>` on the command line (the tray menu's "Typing shortcuts…").
+#[tauri::command]
+fn initial_page() -> Option<String> {
+    page_arg(std::env::args())
+}
+
+fn page_arg(args: impl Iterator<Item = String>) -> Option<String> {
+    const PAGES: [&str; 6] = [
+        "keyboard",
+        "typing",
+        "shortcuts",
+        "style",
+        "learning",
+        "about",
+    ];
+    let mut args = args.skip_while(|a| a != "--page").skip(1);
+    args.next().filter(|p| PAGES.contains(&p.as_str()))
+}
+
 #[tauri::command]
 fn defaults() -> Settings {
     Settings::from(&Config::default())
@@ -280,6 +302,7 @@ fn save_settings(settings: Settings) -> Result<(), Vec<String>> {
     c.numerals = s.numerals;
     c.dialect_profile = s.dialect_profile;
     c.show_dialect_badge = s.show_dialect_badge;
+    c.tray_icon = s.tray_icon;
     c.allah_form = s.allah_form;
     c.adverbial_tanween = s.adverbial_tanween;
     c.hamza = s.hamza;
@@ -643,6 +666,7 @@ fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             get_settings,
+            initial_page,
             defaults,
             check_chord,
             check_shortcut,
@@ -666,6 +690,34 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn page_argument_opens_a_known_page_only() {
+        let args = |v: &[&str]| {
+            v.iter()
+                .map(|s| s.to_string())
+                .collect::<Vec<_>>()
+                .into_iter()
+        };
+        assert_eq!(
+            page_arg(args(&["app.exe", "--page", "shortcuts"])).as_deref(),
+            Some("shortcuts")
+        );
+        assert_eq!(page_arg(args(&["app.exe", "--page", "../x"])), None);
+        assert_eq!(page_arg(args(&["app.exe"])), None);
+        assert_eq!(page_arg(args(&["app.exe", "--page"])), None);
+    }
+
+    #[test]
+    fn tray_switch_round_trips() {
+        let c = Config {
+            tray_icon: false,
+            ..Default::default()
+        };
+        let s = Settings::from(&c);
+        assert!(!s.tray_icon);
+        assert!(!Config::parse(&c.to_toml()).0.tray_icon);
+    }
 
     /// Regression (Owner, 2026-09-25): Ctrl+C was accepted as the global hotkey.
     #[test]
