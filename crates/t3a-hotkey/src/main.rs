@@ -307,7 +307,7 @@ mod win {
                             }
                             Some(switcher::CMD_SETTINGS) => switch_icon::open_settings(None),
                             Some(switcher::CMD_KEEP_VISIBLE) => {
-                                switch_icon::open_taskbar_settings(h)
+                                switch_icon::open_settings(Some("icon"))
                             }
                             Some(switcher::CMD_HIDE) => {
                                 hide_icon();

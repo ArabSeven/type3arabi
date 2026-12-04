@@ -232,8 +232,9 @@ fn initial_page() -> Option<String> {
 }
 
 fn page_arg(args: impl Iterator<Item = String>) -> Option<String> {
-    const PAGES: [&str; 6] = [
+    const PAGES: [&str; 7] = [
         "keyboard",
+        "icon",
         "typing",
         "shortcuts",
         "style",
@@ -242,6 +243,20 @@ fn page_arg(args: impl Iterator<Item = String>) -> Option<String> {
     ];
     let mut args = args.skip_while(|a| a != "--page").skip(1);
     args.next().filter(|p| PAGES.contains(&p.as_str()))
+}
+
+/// Is the switch icon kept visible on the taskbar? `None`: Windows has not recorded it yet (read-only;
+/// only the user changes it, in Windows' Taskbar settings).
+#[tauri::command]
+fn switch_icon_visible() -> Option<bool> {
+    #[cfg(windows)]
+    {
+        t3a_hotkey::icon_visibility::installed_icon_promoted()
+    }
+    #[cfg(not(windows))]
+    {
+        None
+    }
 }
 
 #[tauri::command]
@@ -690,6 +705,7 @@ fn main() {
             transfer_history,
             open_url,
             keyboard_status,
+            switch_icon_visible,
             add_keyboard,
             about
         ])
@@ -712,6 +728,11 @@ mod tests {
         assert_eq!(
             page_arg(args(&["app.exe", "--page", "shortcuts"])).as_deref(),
             Some("shortcuts")
+        );
+        // The icon guide has no nav entry but opens from the switch icon's menu.
+        assert_eq!(
+            page_arg(args(&["app.exe", "--page", "icon"])).as_deref(),
+            Some("icon")
         );
         assert_eq!(page_arg(args(&["app.exe", "--page", "../x"])), None);
         assert_eq!(page_arg(args(&["app.exe"])), None);

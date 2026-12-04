@@ -4,6 +4,8 @@
 //! the Settings app.
 
 #[cfg(windows)]
+pub mod icon_visibility;
+#[cfg(windows)]
 pub mod profile;
 
 /// The companion's always-visible switch icon in the notification area (docs/05 §6.2): its text, in
@@ -14,7 +16,8 @@ pub mod switcher {
     pub const CMD_SHORTCUTS: u32 = 2;
     pub const CMD_SETTINGS: u32 = 3;
     pub const CMD_HIDE: u32 = 4;
-    /// Open Windows' taskbar settings, where only the user can move the icon out of the overflow.
+    /// Open the Settings app's guide to keeping the icon visible (only the user can move it out of
+    /// the overflow, in Windows' Taskbar settings).
     pub const CMD_KEEP_VISIBLE: u32 = 5;
     /// A separator in `menu`.
     pub const SEPARATOR: u32 = 0;
@@ -64,28 +67,6 @@ pub mod switcher {
             ),
             (CMD_HIDE, t("Hide this icon", "إخفاء هذه الأيقونة")),
         ]
-    }
-
-    /// What to do on Windows' Taskbar page, shown as a notification from the icon just before the page
-    /// opens (Windows has no link to the section itself). `(title, text)`, within `szInfoTitle` (63)
-    /// and `szInfo` (255) UTF-16 units. "Type3arabi" is the name Windows lists (the exe's
-    /// FileDescription), so it stays Latin in the Arabic text, isolated by U+2068/U+2069.
-    pub fn keep_visible_tip(arabic_ui: bool) -> (String, String) {
-        if arabic_ui {
-            (
-                "إبقاء أيقونة «اكتب عربي» ظاهرة".into(),
-                "في الصفحة التي تُفتح الآن: افتح «أيقونات علبة النظام الأخرى» \
-                 (\u{2068}Other system tray icons\u{2069}) وشغّل \u{2068}Type3arabi\u{2069}."
-                    .into(),
-            )
-        } else {
-            (
-                "Keep the Type3arabi icon visible".into(),
-                "On the page that opens now: expand \"Other system tray icons\" and switch \
-                 \"Type3arabi\" on."
-                    .into(),
-            )
-        }
     }
 
     /// Window classes that are never "the app the user was typing in": the taskbars, the desktop
@@ -290,11 +271,15 @@ mod tests {
         );
         assert_eq!(m.last().unwrap().0, CMD_HIDE);
         assert!(m.iter().any(|(c, _)| *c == CMD_KEEP_VISIBLE));
-        for arabic in [false, true] {
-            let (title, text) = keep_visible_tip(arabic);
-            assert!(title.encode_utf16().count() <= 63 && text.encode_utf16().count() <= 255);
-            assert!(text.contains("Type3arabi") && text.contains("Other system tray icons"));
-        }
+        // The installed companion's entry counts; development builds do not.
+        use crate::icon_visibility::is_installed_companion;
+        assert!(is_installed_companion(
+            r"{6D809377-6AF0-444B-8957-A3773F02200E}\Type3arabi\t3a-hotkey.exe"
+        ));
+        assert!(is_installed_companion(r"D:\Apps\TYPE3ARABI\T3A-HOTKEY.EXE"));
+        assert!(!is_installed_companion(
+            r"C:\Dev\type3arabi\target\release\t3a-hotkey.exe"
+        ));
         // One label language per menu: no English words in the Arabic one.
         assert!(menu(true, None)
             .iter()

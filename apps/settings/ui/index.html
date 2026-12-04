@@ -53,7 +53,7 @@
         <input type="checkbox" data-key="tray_icon">
       </div>
       <div class="row">
-        <label>أيقونة «اكتب عربي» الدائمة في منطقة الإشعارات<small>Always show the Type3arabi icon in the notification area: one click switches to it from any keyboard</small><small>ويندوز يضعها خلف السهم ^ ولا يسمح إلا لك بإظهارها دائماً: <a href="#" data-link="ms-settings:taskbar">إعدادات شريط المهام</a> ← «أيقونات علبة النظام الأخرى» ← شغّل <span lang="en">Type3arabi</span></small><small lang="en">Windows puts it behind the ^ arrow and lets only you keep it always visible: <a href="#" data-link="ms-settings:taskbar">Taskbar settings</a> → Other system tray icons → switch Type3arabi on</small></label>
+        <label>أيقونة «اكتب عربي» الدائمة في منطقة الإشعارات<small>Always show the Type3arabi icon in the notification area: one click switches to it from any keyboard</small><small>ويندوز يضعها خلف السهم ^: <a href="#" data-goto="icon">إبقاؤها ظاهرة دائماً…</a></small><small lang="en">Windows puts it behind the ^ arrow: <a href="#" data-goto="icon">keep it always visible…</a></small></label>
         <input type="checkbox" data-key="switch_icon">
       </div>
       <div class="row">
@@ -68,6 +68,20 @@
         <label>لوحة «اكتب عربي» غير مضافة لهذا المستخدم<small>Type3arabi is not in this user's keyboards (it was installed from another account)</small></label>
         <button id="add-keyboard">إضافة <span lang="en">Add</span></button>
       </div>
+    </section>
+
+    <!-- Keep the switch icon visible (opened from the icon's menu; no nav entry) -->
+    <section id="icon" class="page">
+      <h1>إبقاء أيقونة «اكتب عربي» ظاهرة <small>Keep the Type3arabi icon always visible</small></h1>
+      <p class="hint"><span>ويندوز يسمح لك وحدك باختيار الأيقونات الظاهرة في شريط المهام. ثلاث خطوات:</span><span lang="en">Windows lets only you choose which icons stay on the taskbar. Three steps:</span></p>
+      <ol class="steps">
+        <li><b>اضغط الزر أدناه</b> — يفتح ويندوز «إعدادات شريط المهام».<small lang="en">Press the button below: Windows opens Taskbar settings.</small></li>
+        <li>انزل وافتح قسم <b>«أيقونات علبة النظام الأخرى»</b>.<small lang="en">Scroll down and open <b>Other system tray icons</b>.</small></li>
+        <li>ابحث عن <b lang="en">Type3arabi</b> (بشعارنا الأزرق) وشغّله.<small lang="en">Find <b>Type3arabi</b> (our blue logo) and switch it <b>On</b>.</small></li>
+      </ol>
+      <p><button data-link="ms-settings:taskbar">افتح إعدادات شريط المهام <span lang="en">/ Open taskbar settings</span></button></p>
+      <p id="icon-state" class="icon-state" role="status" aria-live="polite"></p>
+      <p class="hint"><span>أو اسحب الأيقونة من خلف السهم ^ إلى شريط المهام.</span><span lang="en">Or drag the icon from behind the ^ arrow onto the taskbar.</span></p>
     </section>
 
     <!-- Typing -->

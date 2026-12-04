@@ -24,11 +24,42 @@ function fillSaved(s) {
 // ---- navigation
 function showPage(id) {
   const b = $(`nav button[data-page="${id}"]`);
-  if (!b) return;
+  if (!b && !$(`section.page#${id}`)) return;
+  // A page without a nav entry (the icon guide) leaves no nav button highlighted.
   $$("nav button").forEach((x) => x.classList.toggle("active", x === b));
   $$(".page").forEach((p) => p.classList.toggle("active", p.id === id));
+  if (id === "icon") watchIcon();
+}
+
+// ---- the icon guide: says "done" once Windows keeps the icon visible (read-only check)
+let iconTimer = 0;
+async function refreshIconState() {
+  const el = $("#icon-state");
+  let v = null;
+  try { v = await invoke("switch_icon_visible"); } catch { v = null; }
+  el.textContent = "";
+  el.className = `icon-state ${v === true ? "ok" : "wait"}`;
+  const [ar, en] = v === true
+    ? ["✓ تم — الأيقونة ظاهرة دائماً في شريط المهام.", "Done: the icon is always visible on the taskbar."]
+    : ["بانتظار الخطوة 3 … (تتحدّث هذه الرسالة وحدها)", "Waiting for step 3… (this line updates by itself)"];
+  el.append(Object.assign(document.createElement("span"), { textContent: ar }),
+    Object.assign(document.createElement("span"), { textContent: en, lang: "en" }));
+  if (v === true) { clearInterval(iconTimer); iconTimer = 0; }
+}
+function watchIcon() {
+  refreshIconState();
+  if (!iconTimer) iconTimer = setInterval(() => {
+    if (!$("#icon").classList.contains("active")) { clearInterval(iconTimer); iconTimer = 0; return; }
+    refreshIconState();
+  }, 1500);
 }
 $$("nav button[data-page]").forEach((b) => b.addEventListener("click", () => showPage(b.dataset.page)));
+document.addEventListener("click", (e) => {
+  const g = e.target.closest("[data-goto]");
+  if (!g) return;
+  e.preventDefault();
+  showPage(g.dataset.goto);
+});
 
 // ---- binding between the Settings object and the form
 function fill(s) {

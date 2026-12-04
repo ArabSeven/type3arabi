@@ -105,6 +105,15 @@ footer { display: flex; gap: 8px; align-items: center; padding: 12px 28px; borde
 #status.ok { color: var(--ok); }
 #status.err { color: var(--danger); white-space: pre-line; }
 #status.warn { color: var(--accent-text); }
+/* Icon guide (docs/05 §6.2): numbered steps and a live "done" line. */
+.steps { margin: 0 0 16px; padding-inline-start: 22px; line-height: 1.7; }
+.steps li { margin: 0 0 10px; font-weight: 600; }
+.steps li small { display: block; color: var(--muted); font-weight: 500; }
+.icon-state { font-weight: 700; margin: 14px 0; }
+.icon-state span { display: block; }
+.icon-state [lang="en"] { font-weight: 500; }
+.icon-state.ok { color: var(--ok); }
+.icon-state.wait { color: var(--muted); }
 /* Unsaved edits: Save glows until pressed (a preset switch alone used to give no sign; 2026-12-04). */
 #save.dirty { box-shadow: 0 0 0 3px var(--tint), 0 0 0 5px var(--accent); }
 
