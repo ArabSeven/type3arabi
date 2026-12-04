@@ -6,9 +6,11 @@
 
 use t3a_engine::Config;
 
-/// Mode radios.
+/// Mode radios: Arabic, and Latin letters inside Type3arabi (the Ctrl+Space mode).
 pub const CMD_ARABIC: u32 = 1;
 pub const CMD_LATIN: u32 = 2;
+/// Hand the app over to Windows' own Latin keyboard (English first): what a left click on ع does.
+pub const CMD_WINDOWS_LATIN: u32 = 3;
 /// Dialect radios: `CMD_DIALECT + i` for `DIALECTS[i]`.
 pub const CMD_DIALECT: u32 = 10;
 pub const CMD_COMPLETIONS: u32 = 20;
@@ -104,19 +106,45 @@ pub fn build(c: &Config, st: &MenuState) -> Vec<Item> {
         (Some(k), false) => format!("{label}\t{k}"),
         _ => label,
     };
+    let click = t("Click", "نقرة");
     let mut m = vec![
         entry(
             CMD_ARABIC,
-            with_hint(t("Arabic  ع", "عربي  ع"), st.arabic_mode),
+            if st.arabic_mode {
+                t("Arabic  ع", "عربي  ع")
+            } else {
+                // From Latin letters, a click on the icon comes back to Arabic.
+                format!("{}\t{click}", t("Arabic  ع", "عربي  ع"))
+            },
             st.arabic_mode,
             true,
             true,
         ),
         entry(
             CMD_LATIN,
-            with_hint(t("Latin  A", "لاتيني  A"), !st.arabic_mode),
+            with_hint(t("Latin letters  A", "حروف لاتينية  A"), !st.arabic_mode),
             !st.arabic_mode,
             true,
+            true,
+        ),
+        entry(
+            CMD_WINDOWS_LATIN,
+            if st.arabic_mode {
+                format!(
+                    "{}\t{click}",
+                    t(
+                        "Latin keyboard (Windows)",
+                        "لوحة المفاتيح اللاتينية في ويندوز"
+                    )
+                )
+            } else {
+                t(
+                    "Latin keyboard (Windows)",
+                    "لوحة المفاتيح اللاتينية في ويندوز",
+                )
+            },
+            false,
+            false,
             true,
         ),
         Item::Separator,
@@ -260,8 +288,10 @@ pub fn build(c: &Config, st: &MenuState) -> Vec<Item> {
 /// What a chosen command asks for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Action {
-    /// Switch Arabic (true) / Latin (false) for this thread.
+    /// Switch Arabic (true) / Latin letters (false), in every app sharing the mode.
     Mode(bool),
+    /// Switch this app to Windows' own Latin keyboard (`latin_layout`).
+    WindowsLatin,
     /// Change config.toml with `apply`.
     Config,
     /// Start the Settings app, on this page if given.
@@ -272,6 +302,7 @@ pub fn action(cmd: u32) -> Option<Action> {
     Some(match cmd {
         CMD_ARABIC => Action::Mode(true),
         CMD_LATIN => Action::Mode(false),
+        CMD_WINDOWS_LATIN => Action::WindowsLatin,
         CMD_SHORTCUTS_PAGE => Action::OpenSettings(Some("shortcuts")),
         CMD_SETTINGS => Action::OpenSettings(None),
         _ if apply(cmd, &mut Config::default()) => Action::Config,
@@ -319,17 +350,44 @@ pub fn apply(cmd: u32, c: &mut Config) -> bool {
 
 /// The icon's tooltip: product, current mode, and how to switch.
 pub fn tooltip(arabic_mode: bool, toggle_hint: Option<&str>, arabic_ui: bool) -> String {
-    let (name, mode) = match (arabic_ui, arabic_mode) {
-        (false, true) => ("Type3arabi", "Arabic (ع)"),
-        (false, false) => ("Type3arabi", "Latin (A)"),
-        (true, true) => ("اكتب عربي", "عربي (ع)"),
-        (true, false) => ("اكتب عربي", "لاتيني (A)"),
-    };
-    match (toggle_hint, arabic_ui) {
-        (Some(k), false) => format!("{name} · {mode} · {k} to switch"),
-        (Some(k), true) => format!("{name} · {mode} · {k} للتبديل"),
-        (None, _) => format!("{name} · {mode}"),
+    // What a click does comes first, then the key for Latin letters without leaving Type3arabi.
+    match (arabic_ui, arabic_mode, toggle_hint) {
+        (false, true, Some(k)) => {
+            format!("Type3arabi · Arabic (ع) · Click: Latin keyboard · {k}: Latin letters")
+        }
+        (false, true, None) => "Type3arabi · Arabic (ع) · Click: Latin keyboard".into(),
+        (false, false, Some(k)) => format!("Type3arabi · Latin letters (A) · Click or {k}: Arabic"),
+        (false, false, None) => "Type3arabi · Latin letters (A) · Click: Arabic".into(),
+        (true, true, Some(k)) => {
+            format!("اكتب عربي · عربي (ع) · نقرة: اللوحة اللاتينية · {k}: حروف لاتينية")
+        }
+        (true, true, None) => "اكتب عربي · عربي (ع) · نقرة: اللوحة اللاتينية".into(),
+        (true, false, Some(k)) => format!("اكتب عربي · حروف لاتينية (A) · نقرة أو {k}: عربي"),
+        (true, false, None) => "اكتب عربي · حروف لاتينية (A) · نقرة: عربي".into(),
     }
+}
+
+/// What a left click on the icon does: in Arabic, hand the app to Windows' Latin keyboard (the
+/// writing direction, caret and language follow, Owner 2026-12-04); in Latin letters, back to Arabic.
+pub fn left_click(arabic_mode: bool) -> Action {
+    if arabic_mode {
+        Action::WindowsLatin
+    } else {
+        Action::Mode(true)
+    }
+}
+
+/// The Latin keyboard to hand over to, from the session's loaded keyboard layouts (raw HKLs):
+/// English first (any English layout), else the first non-Arabic one. Windows' hidden US layout
+/// under Arabic (0x04090401, the one Type3arabi runs on) is Arabic by language and never chosen.
+/// `None` = the user has no Latin keyboard: Type3arabi then switches to Latin letters instead.
+pub fn latin_layout(loaded: &[usize]) -> Option<usize> {
+    const ARABIC: usize = 0x01;
+    const ENGLISH: usize = 0x09;
+    let latin = || loaded.iter().copied().filter(|h| h & 0x3FF != ARABIC);
+    latin()
+        .find(|h| h & 0x3FF == ENGLISH)
+        .or_else(|| latin().next())
 }
 
 /// The Arabic ⇄ Latin key as shown in the menu, from `general.mode_toggle`.
@@ -388,7 +446,7 @@ mod tests {
             }
         }
         walk(&menu, &mut ids);
-        assert_eq!(ids.len(), 2 + 7 + 5 + 4 + 2 + 2 + 2 + 1);
+        assert_eq!(ids.len(), 3 + 7 + 5 + 4 + 2 + 2 + 2 + 1);
         for id in ids {
             assert!(action(id).is_some(), "command {id} has no action");
         }
@@ -434,6 +492,25 @@ mod tests {
         );
     }
 
+    /// Regression (Owner 2026-12-04): a left click on ع gave Latin letters through Type3arabi, so the
+    /// app kept Arabic's direction and caret. It must hand over to Windows' Latin keyboard.
+    #[test]
+    fn left_click_hands_over_to_the_windows_latin_keyboard() {
+        assert_eq!(left_click(true), Action::WindowsLatin);
+        assert_eq!(left_click(false), Action::Mode(true));
+        let (us, fr, ar101, t3a_base, uk) = (
+            0x0409_0409,
+            0x040C_040C,
+            0x0401_0401,
+            0x0409_0401,
+            0x0809_0809,
+        );
+        assert_eq!(latin_layout(&[fr, t3a_base, us]), Some(us)); // English first
+        assert_eq!(latin_layout(&[fr, uk]), Some(uk)); // any English
+        assert_eq!(latin_layout(&[ar101, fr]), Some(fr)); // else the first Latin one
+        assert_eq!(latin_layout(&[ar101, t3a_base]), None); // Arabic only
+    }
+
     #[test]
     fn hide_turns_the_icon_off() {
         let mut c = Config::default();
@@ -451,7 +528,7 @@ mod tests {
             match it {
                 Item::Entry {
                     id, enabled, text, ..
-                } => assert_eq!(*enabled, *id <= CMD_LATIN, "{text}"),
+                } => assert_eq!(*enabled, *id <= CMD_WINDOWS_LATIN, "{text}"),
                 Item::Submenu { enabled, text, .. } => assert!(!enabled, "{text}"),
                 Item::Separator => {}
             }
@@ -465,7 +542,11 @@ mod tests {
         let Some(Item::Entry { text: latin, .. }) = find(&en, CMD_LATIN) else {
             panic!()
         };
-        assert_eq!(latin, "Latin  A\tCtrl+Space");
+        assert_eq!(latin, "Latin letters  A\tCtrl+Space");
+        let Some(Item::Entry { text: windows, .. }) = find(&en, CMD_WINDOWS_LATIN) else {
+            panic!()
+        };
+        assert_eq!(windows, "Latin keyboard (Windows)\tClick");
         let Some(Item::Entry { text: arabic, .. }) = find(&en, CMD_ARABIC) else {
             panic!()
         };
@@ -477,7 +558,11 @@ mod tests {
         assert!(!format!("{en:?}").contains("الإعدادات"));
         assert_eq!(
             tooltip(false, Some("Ctrl+Space"), false),
-            "Type3arabi · Latin (A) · Ctrl+Space to switch"
+            "Type3arabi · Latin letters (A) · Click or Ctrl+Space: Arabic"
+        );
+        assert_eq!(
+            tooltip(true, Some("Ctrl+Space"), false),
+            "Type3arabi · Arabic (ع) · Click: Latin keyboard · Ctrl+Space: Latin letters"
         );
         assert_eq!(toggle_hint("ShiftTap").as_deref(), Some("Shift"));
         assert_eq!(toggle_hint("none"), None);

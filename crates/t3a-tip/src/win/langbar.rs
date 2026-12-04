@@ -45,6 +45,8 @@ const SINK_COOKIE: u32 = 0x7433;
 pub trait TrayOwner {
     fn tray_is_arabic(&self) -> bool;
     fn tray_set_arabic(&self, arabic: bool);
+    /// Hand this app over to Windows' own Latin keyboard (traymenu::latin_layout).
+    fn tray_windows_latin(&self);
     /// The config the menu shows, and the Arabic ⇄ Latin key as shown to the user.
     fn tray_config(&self) -> Option<(Config, Option<String>)>;
     /// False in sandboxed apps and on the secure desktop: no config writes, no process starts there.
@@ -128,6 +130,9 @@ impl ModeButton_Impl {
         match traymenu::action(cmd) {
             Some(Action::Mode(arabic)) => {
                 let _ = self.with_owner(|o| o.tray_set_arabic(arabic));
+            }
+            Some(Action::WindowsLatin) => {
+                let _ = self.with_owner(|o| o.tray_windows_latin());
             }
             Some(Action::Config) => {
                 let _ = self.with_owner(|o| o.tray_command(cmd));
@@ -336,8 +341,12 @@ impl ITfLangBarItemButton_Impl for ModeButton_Impl {
     ) -> windows::core::Result<()> {
         guard(Ok(()), || {
             if click == TF_LBI_CLK_LEFT {
-                let arabic = self.arabic();
-                let _ = self.with_owner(|o| o.tray_set_arabic(!arabic));
+                // ع → Windows' Latin keyboard; A (Latin letters) → Arabic (traymenu::left_click).
+                let _ = self.with_owner(|o| match traymenu::left_click(o.tray_is_arabic()) {
+                    Action::WindowsLatin => o.tray_windows_latin(),
+                    Action::Mode(arabic) => o.tray_set_arabic(arabic),
+                    _ => {}
+                });
             } else if click == TF_LBI_CLK_RIGHT {
                 // SAFETY: the area pointer is null or points to a RECT for the duration of the call.
                 let area = unsafe { prcarea.as_ref().copied() };

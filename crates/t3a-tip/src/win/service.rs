@@ -6,7 +6,7 @@
 //! edit sessions (`DocOp` + `apply`), which read and write state the same way.
 
 use crate::anchor;
-use crate::ids::GUID_PRESERVED_TOGGLE;
+use crate::ids::{GUID_COMPARTMENT_MODE, GUID_PRESERVED_TOGGLE};
 use crate::keyrouter::{
     classify, classify_scopes, shift_tap, Action, ContextMode, Decision, Key, KeyMap, Popup,
     RouterState, ScopeClass, Toggle,
@@ -38,10 +38,11 @@ use windows::Win32::Foundation::{E_FAIL, E_INVALIDARG, HWND, LPARAM, POINT, RECT
 use windows::Win32::Graphics::Gdi::{ClientToScreen, MonitorFromPoint, MONITOR_DEFAULTTONULL};
 use windows::Win32::System::Com::{CoCreateInstance, CLSCTX_INPROC_SERVER};
 use windows::Win32::System::Variant::VARIANT;
-use windows::Win32::UI::Input::KeyboardAndMouse::{GetFocus, VK_SPACE};
+use windows::Win32::UI::Input::KeyboardAndMouse::{GetFocus, GetKeyboardLayoutList, HKL, VK_SPACE};
 use windows::Win32::UI::TextServices::{
-    CLSID_TF_CategoryMgr, IEnumTfDisplayAttributeInfo, ITfCategoryMgr, ITfComposition,
-    ITfCompositionSink, ITfCompositionSink_Impl, ITfContext, ITfContextComposition, ITfContextView,
+    CLSID_TF_CategoryMgr, IEnumTfDisplayAttributeInfo, ITfCategoryMgr, ITfCompartment,
+    ITfCompartmentEventSink, ITfCompartmentEventSink_Impl, ITfComposition, ITfCompositionSink,
+    ITfCompositionSink_Impl, ITfContext, ITfContextComposition, ITfContextView,
     ITfDisplayAttributeInfo, ITfDisplayAttributeProvider, ITfDisplayAttributeProvider_Impl,
     ITfDocumentMgr, ITfEditRecord, ITfEditSession, ITfFnConfigure, ITfFnConfigure_Impl,
     ITfFunction_Impl, ITfInsertAtSelection, ITfKeyEventSink, ITfKeyEventSink_Impl, ITfKeystrokeMgr,
@@ -55,8 +56,8 @@ use windows::Win32::UI::TextServices::{
     TF_SELECTIONSTYLE, TF_TMAE_SECUREMODE,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    GetAncestor, GetCursorPos, GetGUIThreadInfo, GetMessageExtraInfo, GetMessageTime, GA_ROOT,
-    GUITHREADINFO,
+    GetAncestor, GetCursorPos, GetForegroundWindow, GetGUIThreadInfo, GetMessageExtraInfo,
+    GetMessageTime, PostMessageW, GA_ROOT, GUITHREADINFO, WM_INPUTLANGCHANGEREQUEST,
 };
 use windows_core::IUnknownImpl;
 
@@ -174,6 +175,30 @@ fn save_config(config: &Config) -> Option<std::time::SystemTime> {
     std::fs::metadata(&path).and_then(|m| m.modified()).ok()
 }
 
+/// The shared-mode compartment (docs/02 §10). `T3A_MODE_ISOLATE` (harnesses) derives a per-process one so a
+/// test never switches the signed-in user's real mode.
+fn mode_guid() -> GUID {
+    static G: OnceLock<GUID> = OnceLock::new();
+    *G.get_or_init(|| {
+        let salt = if std::env::var_os("T3A_MODE_ISOLATE").is_some() {
+            std::process::id() as u128
+        } else {
+            0
+        };
+        GUID::from_u128(GUID_COMPARTMENT_MODE ^ salt)
+    })
+}
+
+/// The shared mode's value: `VT_I4` 1 = Arabic, 0 = Latin. An empty compartment (no app has switched yet)
+/// is `None`, not Latin: `i32::try_from` would read `VT_EMPTY` as 0.
+fn mode_value(v: &VARIANT) -> Option<i32> {
+    // SAFETY: reading the discriminant of a VARIANT that TSF filled in.
+    let vt = unsafe { v.Anonymous.Anonymous.vt };
+    (vt == windows::Win32::System::Variant::VT_I4)
+        .then(|| i32::try_from(v).ok())
+        .flatten()
+}
+
 fn utf16(s: &str) -> Vec<u16> {
     s.encode_utf16().collect()
 }
@@ -241,6 +266,9 @@ pub struct State {
     scope_stamp: (usize, usize, isize, i32),
     /// The input-indicator (tray) button while shown (langbar.rs, docs/02 §10).
     mode_button: Option<ITfLangBarItemButton>,
+    /// `general.mode_scope = "global"` (default): the Arabic/Latin mode lives in a global compartment
+    /// shared by every thread and process (docs/02 §10), with our change-sink cookie.
+    mode_compartment: Option<(ITfCompartment, u32)>,
 }
 
 impl State {
@@ -360,7 +388,8 @@ enum DocOp {
     ITfTextLayoutSink,
     ITfCompositionSink,
     ITfDisplayAttributeProvider,
-    ITfFnConfigure
+    ITfFnConfigure,
+    ITfCompartmentEventSink
 )]
 pub struct TextService {
     state: RefCell<State>,
@@ -482,6 +511,7 @@ impl TextService {
                 edit_sink: None,
                 layout_sink: TF_INVALID_COOKIE,
                 mode_button: None,
+                mode_compartment: None,
             }),
             pending: Rc::new(Cell::new(0)),
             terminated: Cell::new(false),
@@ -521,6 +551,19 @@ impl ITfTextInputProcessor_Impl for TextService_Impl {
         let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             self.finalize_composition();
             self.remove_tray_button();
+            let shared = self
+                .state
+                .try_borrow_mut()
+                .ok()
+                .and_then(|mut s| s.mode_compartment.take());
+            if let Some((comp, cookie)) = shared {
+                // SAFETY: plain COM calls on the compartment we advised.
+                unsafe {
+                    if let Ok(src) = comp.cast::<ITfSource>() {
+                        let _ = src.UnadviseSink(cookie);
+                    }
+                }
+            }
             let (tm, tid, c_mgr, c_focus, key_sink, preserved, popup) = {
                 let Ok(mut s) = self.state.try_borrow_mut() else {
                     return Ok(());
@@ -645,6 +688,7 @@ impl ITfTextInputProcessorEx_Impl for TextService_Impl {
                 s.attr_input = atoms.0;
                 s.attr_tashkeel = atoms.1;
             }
+            self.join_shared_mode(&tm);
             self.sync_tray();
             Ok(())
         })
@@ -1031,6 +1075,44 @@ impl ITfFnConfigure_Impl for TextService_Impl {
 }
 
 // ---------------------------------------------------------------------------------------------
+// The shared Arabic/Latin mode (docs/02 §10)
+
+impl ITfCompartmentEventSink_Impl for TextService_Impl {
+    fn OnChange(&self, rguid: *const GUID) -> windows::core::Result<()> {
+        guard(Ok(()), || {
+            // SAFETY: TSF passes a valid GUID pointer for the call.
+            if rguid.is_null() || unsafe { *rguid } != mode_guid() {
+                return Ok(());
+            }
+            let (comp, local) = {
+                let Ok(s) = self.state.try_borrow() else {
+                    return Ok(());
+                };
+                let Some((c, _)) = s.mode_compartment.as_ref() else {
+                    return Ok(());
+                };
+                (c.clone(), s.arabic_mode)
+            };
+            // SAFETY: plain COM call; no state borrow held.
+            let value = unsafe { comp.GetValue() }.ok().and_then(|v| mode_value(&v));
+            let Some(v) = value else {
+                return Ok(());
+            };
+            let arabic = v != 0;
+            if arabic != local {
+                // Switched in another app or from the tray: a word being typed here is kept as shown.
+                self.finalize_composition();
+                if let Ok(mut s) = self.state.try_borrow_mut() {
+                    s.arabic_mode = arabic;
+                }
+                self.refresh_tray();
+            }
+            Ok(())
+        })
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
 // The input-indicator button's view of the service (langbar.rs)
 
 impl TrayOwner for TextService_Impl {
@@ -1046,10 +1128,44 @@ impl TrayOwner for TextService_Impl {
         }
         // A word being typed is kept as shown before switching (like the toggle key).
         self.finalize_composition();
-        if let Ok(mut s) = self.state.try_borrow_mut() {
-            s.arabic_mode = arabic;
+        self.set_mode(arabic);
+    }
+    fn tray_windows_latin(&self) {
+        // The word being typed is kept as shown, as for the toggle key.
+        self.finalize_composition();
+        let mut list = [HKL::default(); 64];
+        // SAFETY: the slice is a valid writable buffer.
+        let n = unsafe { GetKeyboardLayoutList(Some(&mut list)) } as usize;
+        let loaded: Vec<usize> = list[..n.min(list.len())]
+            .iter()
+            .map(|h| h.0 as usize)
+            .collect();
+        // SAFETY: plain Win32 queries; GetFocus is this (the app's) thread's focus window.
+        let target = unsafe {
+            let focus = GetFocus();
+            if focus.is_invalid() {
+                GetForegroundWindow()
+            } else {
+                GetAncestor(focus, GA_ROOT)
+            }
+        };
+        let Some(hkl) = crate::traymenu::latin_layout(&loaded).filter(|_| !target.is_invalid())
+        else {
+            // No Latin keyboard installed (or no window): Latin letters inside Type3arabi instead.
+            self.set_mode(false);
+            return;
+        };
+        // The same request Windows' own switcher and the global hotkey make (R6: no setting
+        // changes); the Arabic/Latin mode stays Arabic for the way back.
+        // SAFETY: posting a standard message to a top-level window.
+        unsafe {
+            let _ = PostMessageW(
+                Some(target),
+                WM_INPUTLANGCHANGEREQUEST,
+                WPARAM(0),
+                LPARAM(hkl as isize),
+            );
         }
-        self.refresh_tray();
     }
     fn tray_config(&self) -> Option<(Config, Option<String>)> {
         let s = self.state.try_borrow().ok()?;
@@ -1315,10 +1431,67 @@ impl TextService_Impl {
     }
 
     fn toggle_mode(&self) {
-        if let Ok(mut s) = self.state.try_borrow_mut() {
-            s.arabic_mode = !s.arabic_mode;
+        let arabic = self
+            .state
+            .try_borrow()
+            .map(|s| s.arabic_mode)
+            .unwrap_or(true);
+        self.set_mode(!arabic);
+    }
+
+    /// Set the Arabic/Latin mode here and, with the shared mode, for every app (docs/02 §10). The caller
+    /// has already finalized a word being typed.
+    fn set_mode(&self, arabic: bool) {
+        let shared = {
+            let Ok(mut s) = self.state.try_borrow_mut() else {
+                return;
+            };
+            s.arabic_mode = arabic;
+            s.mode_compartment
+                .as_ref()
+                .map(|c| (c.0.clone(), s.client_id))
+        };
+        if let Some((comp, tid)) = shared {
+            // SAFETY: plain COM call, no state borrow held (our own OnChange may run inside it).
+            let _ = unsafe { comp.SetValue(tid, &VARIANT::from(arabic as i32)) };
         }
         self.refresh_tray();
+    }
+
+    /// Adopt the shared mode and follow its changes (activation; `mode_scope = "per_app"` skips this).
+    fn join_shared_mode(&self, tm: &ITfThreadMgr) {
+        let per_app = self
+            .state
+            .try_borrow()
+            .is_ok_and(|s| s.config.mode_scope == "per_app");
+        if per_app {
+            return;
+        }
+        // SAFETY: plain COM calls; no state borrow is held.
+        unsafe {
+            let Ok(comp) = tm
+                .GetGlobalCompartment()
+                .and_then(|m| m.GetCompartment(&mode_guid()))
+            else {
+                return;
+            };
+            let current = comp.GetValue().ok().and_then(|v| mode_value(&v));
+            let Ok(src) = comp.cast::<ITfSource>() else {
+                return;
+            };
+            let sink: ITfCompartmentEventSink = self.to_interface();
+            let Ok(cookie) = src.AdviseSink(&ITfCompartmentEventSink::IID, &sink) else {
+                return;
+            };
+            if let Ok(mut s) = self.state.try_borrow_mut() {
+                if let Some(v) = current {
+                    s.arabic_mode = v != 0; // a new app starts in the mode every other app is in
+                }
+                s.mode_compartment = Some((comp, cookie));
+            } else {
+                let _ = src.UnadviseSink(cookie);
+            }
+        }
     }
 
     /// Let the input indicator re-read the mode icon (no state borrow held: it calls GetIcon back).
