@@ -104,6 +104,9 @@ footer { display: flex; gap: 8px; align-items: center; padding: 12px 28px; borde
 #status { flex: 1; font-weight: 600; }
 #status.ok { color: var(--ok); }
 #status.err { color: var(--danger); white-space: pre-line; }
+#status.warn { color: var(--accent-text); }
+/* Unsaved edits: Save glows until pressed (a preset switch alone used to give no sign; 2026-12-04). */
+#save.dirty { box-shadow: 0 0 0 3px var(--tint), 0 0 0 5px var(--accent); }
 
 /* ---- about */
 .about { display: flex; gap: 18px; align-items: center; padding: 18px 20px; background: var(--tile); border: 1px solid var(--line);

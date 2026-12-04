@@ -4,6 +4,22 @@ const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
 
 let current = null;
+/** The settings as last loaded from or saved to config.toml: the form has unsaved edits when it differs. */
+let savedJson = "";
+const isDirty = () => current !== null && JSON.stringify(collect()) !== savedJson;
+/** Show that edits wait for Save (a preset switch or a list change applies only once saved). */
+function markDirty() {
+  const dirty = isDirty();
+  $("#save").classList.toggle("dirty", dirty);
+  if (dirty) status("تغييرات غير محفوظة — اضغط حفظ لتطبيقها", "Unsaved changes — press Save to apply them", "warn");
+  else if ($("#status").className === "warn") status("");
+}
+/** Fill the form from config.toml (not from defaults): this is the saved state. */
+function fillSaved(s) {
+  fill(s);
+  savedJson = JSON.stringify(collect());
+  $("#save").classList.remove("dirty");
+}
 
 // ---- navigation
 function showPage(id) {
@@ -51,7 +67,7 @@ function status(ar, en, kind, path) {
   if (ar) el.append(Object.assign(document.createElement("span"), { textContent: ar }));
   if (en) el.append(Object.assign(document.createElement("span"), { textContent: en, lang: "en" }));
   if (path) el.append(Object.assign(document.createElement("span"), { textContent: path, className: "path" }));
-  if ((ar || en) && kind !== "err") {
+  if ((ar || en) && kind !== "err" && kind !== "warn") {
     statusTimer = setTimeout(() => {
       el.classList.add("is-fading");
       statusTimer = setTimeout(() => { el.textContent = ""; el.className = ""; }, 300);
@@ -86,7 +102,9 @@ function stopCapture(el, value) {
   el.value = value;
   delete el.dataset.capturing;
   el.blur();
+  markDirty();
 }
+document.addEventListener("change", (e) => { if (e.target.closest?.("[data-key]")) markDirty(); });
 
 $$('input[data-kind]').forEach((el) => {
   el.addEventListener("focus", () => {
@@ -157,6 +175,7 @@ $$("button.none").forEach((b) =>
     const input = b.parentElement.querySelector("input");
     input.value = "none";
     input.classList.remove("invalid");
+    markDirty();
   })
 );
 
@@ -216,6 +235,7 @@ function renderPresets() {
       }
       current.shortcut_presets = list;
       renderPresets();
+      markDirty();
     });
     // Examples are chips of their own (typed ← result), so Arabic and Latin never share a bidi run.
     const examples = el("span", { className: "examples" },
@@ -250,7 +270,7 @@ function renderList() {
       const k = kind === "letter" ? "shortcut_letters" : "shortcut_words";
       current[k] = current[k].filter((x) => x !== entry);
       renderList();
-      status("حُذف — اضغط حفظ لتطبيقه", "Removed — press Save to apply");
+      markDirty();
     });
     const row = el("div", { className: `sc-row ${kind}` },
       el("span", { className: "badge", textContent: kind === "letter" ? "حرف · Letter" : "كلمة · Word" }),
@@ -319,7 +339,8 @@ async function addShortcut() {
   arabicEl.value = "";
   renderList();
   status(also ? "أُضيف كخيار آخر لنفس الأحرف — اضغط حفظ لتطبيقه" : "أُضيف — اضغط حفظ لتطبيقه",
-    also ? "Added as another choice for the same letters — press Save to apply" : "Added — press Save to apply", "ok");
+    also ? "Added as another choice for the same letters — press Save to apply" : "Added — press Save to apply", "warn");
+  $("#save").classList.add("dirty");
   latinEl.focus();
 }
 $("#sc-add").addEventListener("click", addShortcut);
@@ -335,6 +356,8 @@ $("#save").addEventListener("click", async () => {
   try {
     await invoke("save_settings", { settings: collect() });
     current = collect();
+    savedJson = JSON.stringify(current);
+    $("#save").classList.remove("dirty");
     status("تم الحفظ — يطبَّق عند الكلمة التالية", "Saved — applies from the next word", "ok");
     // The companion re-registers the hotkey on save; show a conflict once it has answered.
     setTimeout(refreshKeyboard, 700);
@@ -345,6 +368,7 @@ $("#save").addEventListener("click", async () => {
 
 $("#reset").addEventListener("click", async () => {
   fill(await invoke("defaults"));
+  $("#save").classList.toggle("dirty", isDirty());
   status("القيم الافتراضية — اضغط حفظ لتطبيقها", "Defaults loaded — press Save to apply");
 });
 
@@ -402,7 +426,7 @@ $("#import-go").addEventListener("click", async () => {
     const r = await invoke("import_learning", { bytes: importBytes, replace, restoreSettings: $("#import-settings").checked, fileName: importName });
     importBytes = null;
     $("#import-panel").hidden = true;
-    if (r.settings_restored) fill(await invoke("get_settings"));
+    if (r.settings_restored) fillSaved(await invoke("get_settings"));
     status(`تم استيراد ${r.records} اختياراً${r.settings_restored ? " والإعدادات" : ""} — يطبَّق في كل البرامج من الكلمة التالية`,
       `Imported ${r.records} choices${r.settings_restored ? " and settings" : ""} — every app uses them from the next word`, "ok");
     renderHistory();
@@ -474,10 +498,11 @@ $("#add-keyboard").addEventListener("click", async () => {
 // Settings changed elsewhere (the tray menu writes config.toml too): show them when this window comes
 // back, unless the form has unsaved edits.
 async function refreshSettings() {
-  if (!current || JSON.stringify(collect()) !== JSON.stringify(current)) return;
+  // Never replace edits the user has not saved yet (they were lost here before, 2026-12-04).
+  if (!current || isDirty()) return;
   let s;
   try { s = await invoke("get_settings"); } catch { return; }
-  if (JSON.stringify(s) !== JSON.stringify(current)) fill(s);
+  if (JSON.stringify(s) !== JSON.stringify(current)) fillSaved(s);
 }
 window.addEventListener("focus", () => { refreshKeyboard(); refreshSettings(); });
 
@@ -485,7 +510,7 @@ window.addEventListener("focus", () => { refreshKeyboard(); refreshSettings(); }
 (async () => {
   renderHistory();
   try { presets = await invoke("shortcut_presets"); } catch { presets = []; }
-  fill(await invoke("get_settings"));
+  fillSaved(await invoke("get_settings"));
   try { const page = await invoke("initial_page"); if (page) showPage(page); } catch { /* first page */ }
   refreshKeyboard();
   const a = await invoke("about");
