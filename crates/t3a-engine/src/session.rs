@@ -1091,6 +1091,50 @@ mod tests {
         assert_ne!(s.candidates().items[0].text, "صباح الخير");
     }
 
+    /// Every word of every word preset leads (Owner 2026-12-04: `msk` → مساء الخير looked broken; it
+    /// was an unsaved Settings switch), also with all word presets and some own shortcuts on together.
+    #[test]
+    fn every_preset_word_leads() {
+        let e = Engine::builtin();
+        let ids: Vec<&str> = crate::shortcuts::PRESETS
+            .iter()
+            .filter(|p| !p.words.is_empty())
+            .map(|p| p.id)
+            .collect();
+        assert!(ids.len() >= 2);
+        let own = [
+            "mbrk=مبروك",      // U+0645 U+0628 U+0631 U+0648 U+0643
+            "ysl=يسلمو إيديك", // own phrase with a space
+            "nshlh=إن شاء الله",
+        ];
+        for settings in [
+            with_shortcuts(&ids, &[], &[]),
+            with_shortcuts(&ids, &["x=خ"], &own),
+        ] {
+            let mut s = Session::new(&e, settings);
+            for p in crate::shortcuts::PRESETS
+                .iter()
+                .filter(|p| !p.words.is_empty())
+            {
+                for (typed, want) in p.words {
+                    s.reset();
+                    type_word(&mut s, typed, &NoUser);
+                    // The Allah form setting may add its shadda (صلى اللّه عليه وسلم): compare letters.
+                    let top = crate::arabic::strip_marks(&s.candidates().items[0].text);
+                    assert_eq!(&top, want, "{}: {typed}", p.id);
+                }
+            }
+        }
+        let mut s = Session::new(&e, with_shortcuts(&ids, &["x=خ"], &own));
+        for entry in own {
+            let (typed, want) = entry.split_once('=').unwrap();
+            s.reset();
+            type_word(&mut s, typed, &NoUser);
+            let top = crate::arabic::strip_marks(&s.candidates().items[0].text);
+            assert_eq!(top, want, "{typed}");
+        }
+    }
+
     /// Stress (docs/08): every preset on, every short combination of the special symbols — the list is
     /// never empty, never broken, and Backspace/retype gives the same list.
     #[test]

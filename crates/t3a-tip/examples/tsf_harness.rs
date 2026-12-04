@@ -719,10 +719,11 @@ mod harness {
     /// The TIP's config inside the harness sandbox. Learning off: scenarios must not depend on each
     /// other's commits (sticky choices). Fixed dialect: with `auto`, earlier scenarios would shift the
     /// dialect estimate and reorder later lists.
-    /// Typing shortcuts (docs/03 §6.7): a preset (x = ش), the user's own letter shortcut over it
-    /// (x = خ wins) and a word shortcut. No other scenario types x or ya5.
+    /// Typing shortcuts (docs/03 §6.7): presets (x = ش, greetings), the user's own letter shortcut
+    /// over x (x = خ wins) and own word shortcuts. No other scenario types x, ya5, mbrk or a greeting.
     const HARNESS_CONFIG: &str = "[learning]\nenabled = false\n\n[dialect]\nprofile = \"LEV\"\n\n\
-        [shortcuts]\npresets = [\"x-sheen\"]\nletters = [\"x=خ\"]\nwords = [\"ya5=يا أخي\"]\n";
+        [shortcuts]\npresets = [\"x-sheen\", \"greetings\"]\nletters = [\"x=خ\"]\n\
+        words = [\"ya5=يا أخي\", \"mbrk=مبروك\"]\n";
 
     /// Text of the 2nd candidate for `word` under HARNESS_CONFIG, as the TIP would commit it.
     fn second_candidate(word: &str, dat: &std::path::Path) -> String {
@@ -947,8 +948,11 @@ mod harness {
                 ("d'aif ", "ضيف "),  // U+0636 U+064A U+0641
                 ("Talab ", "طلب "),  // U+0637 U+0644 U+0628
                 // Typing shortcuts from config.toml: the user's letter beats the preset; a word.
-                ("xaled ", "خالد "), // U+062E U+0627 U+0644 U+062F
-                ("ya5 ", "يا أخي "), // U+064A U+0627 U+0020 U+0623 U+062E U+064A
+                ("xaled ", "خالد "),       // U+062E U+0627 U+0644 U+062F
+                ("ya5 ", "يا أخي "),       // U+064A U+0627 U+0020 U+0623 U+062E U+064A
+                ("msk ", "مساء الخير "), // greetings preset: U+0645 U+0633 U+0627 U+0621 U+0020 U+0627 U+0644 U+062E U+064A U+0631
+                ("w3s ", "وعليكم السلام "), // greetings preset, a digit inside
+                ("mbrk ", "مبروك "),     // own word: U+0645 U+0628 U+0631 U+0648 U+0643
                 ("mar7\x08\x08\x08\x08", ""),
                 ("hello\x1B", "hello"),
                 ("3arabi\n", "عربي"), // U+0639 U+0631 U+0628 U+064A
