@@ -2,7 +2,7 @@
 import argparse
 import sys
 
-from . import count, datasets, diac, fetch, lexicon, normalize, pairs, sources
+from . import bidi, count, datasets, diac, fetch, lexicon, normalize, pairs, sources
 
 STAGES = {
     "fetch": "Download approved/eval-only sources into pipeline_data/raw/<id>/ and write manifest.lock.json (M2).",
@@ -74,6 +74,9 @@ def main(argv=None):
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("sources", help="validate and list data/sources.toml")
     sub.add_parser("datasets-md", help="regenerate DATASETS.md from data/sources.toml")
+    p_bidi = sub.add_parser("bidi", help="BiDi-format mixed Arabic/English docs and release notes (CLAUDE.md)")
+    p_bidi.add_argument("--check", action="store_true", help="only report files that need formatting (exit 1)")
+    p_bidi.add_argument("paths", nargs="*", help="files (default: every tracked .md/.html holding Arabic)")
 
     p_fetch = sub.add_parser("fetch", help=STAGES["fetch"])
     p_fetch.add_argument("--only", help="fetch only this source ID")
@@ -104,6 +107,8 @@ def main(argv=None):
         return pairs.run(mode=args.mode, exclude_nc=args.exclude_nc, exclude_provisional=args.exclude_provisional)
     elif args.cmd == "datasets-md":
         return datasets.run()
+    elif args.cmd == "bidi":
+        return bidi.run(args.paths, check=args.check)
     elif args.cmd == "all":
         return cmd_all(args)
 
