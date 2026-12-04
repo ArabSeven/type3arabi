@@ -124,6 +124,9 @@ pub struct Config {
     pub show_dialect_badge: bool,
     /// `appearance.tray_icon`: the ع / A mode icon and its menu in the taskbar's input indicator (docs/05 §6).
     pub tray_icon: bool,
+    /// `appearance.switch_icon`: the companion's always-visible Type3arabi icon in the notification area,
+    /// for switching to Type3arabi from any keyboard with one click (docs/05 §6.2).
+    pub switch_icon: bool,
     pub excluded_apps: Vec<String>,
     pub rtl_assist: bool,
     pub rtl_assist_classes: Vec<String>,
@@ -173,6 +176,7 @@ impl Default for Config {
             footer_hints: "auto".into(),
             show_dialect_badge: true,
             tray_icon: true,
+            switch_icon: true,
             excluded_apps: Vec::new(),
             rtl_assist: false,
             rtl_assist_classes: vec!["Edit".into(), "RichEdit20W".into(), "RICHEDIT50W".into()],
@@ -247,6 +251,7 @@ impl Config {
                     set(&mut c.show_dialect_badge, b)
                 }
                 ("appearance.tray_icon", Value::Bool(b)) => set(&mut c.tray_icon, b),
+                ("appearance.switch_icon", Value::Bool(b)) => set(&mut c.switch_icon, b),
                 ("apps.excluded", Value::List(l)) => set(&mut c.excluded_apps, l),
                 ("apps.rtl_assist", Value::Bool(b)) => set(&mut c.rtl_assist, b),
                 ("apps.rtl_assist_classes", Value::List(l)) => set(&mut c.rtl_assist_classes, l),
@@ -352,6 +357,7 @@ font_size = {}
 footer_hints = {}
              show_dialect_badge = {}
 tray_icon = {}
+switch_icon = {}
 
              [apps]
 excluded = {}
@@ -400,6 +406,7 @@ words = {}
             q(&c.footer_hints),
             c.show_dialect_badge,
             c.tray_icon,
+            c.switch_icon,
             list(&c.excluded_apps),
             c.rtl_assist,
             list(&c.rtl_assist_classes),
@@ -612,7 +619,7 @@ fn set<T>(slot: &mut T, v: T) -> bool {
     true
 }
 
-const KNOWN: [&str; 41] = [
+const KNOWN: [&str; 42] = [
     "schema",
     "general.mode_toggle",
     "general.mode_scope",
@@ -645,6 +652,7 @@ const KNOWN: [&str; 41] = [
     "appearance.footer_hints",
     "appearance.show_dialect_badge",
     "appearance.tray_icon",
+    "appearance.switch_icon",
     "apps.excluded",
     "apps.rtl_assist",
     "apps.rtl_assist_classes",

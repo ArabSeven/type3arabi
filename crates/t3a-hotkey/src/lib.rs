@@ -6,6 +6,74 @@
 #[cfg(windows)]
 pub mod profile;
 
+/// The companion's always-visible switch icon in the notification area (docs/05 §6.2): its text, in
+/// the Windows display language only (Arabic → Arabic, otherwise English), and how it finds the app
+/// the user was typing in (no hooks, R5).
+pub mod switcher {
+    pub const CMD_SWITCH: u32 = 1;
+    pub const CMD_SHORTCUTS: u32 = 2;
+    pub const CMD_SETTINGS: u32 = 3;
+    pub const CMD_HIDE: u32 = 4;
+    /// A separator in `menu`.
+    pub const SEPARATOR: u32 = 0;
+
+    /// The icon's tooltip (`NOTIFYICONDATAW::szTip`: at most 127 UTF-16 units). It names the global
+    /// hotkey when it is on, so the click teaches the shortcut for next time.
+    pub fn tooltip(arabic_ui: bool, hotkey: Option<&str>) -> String {
+        let base = if arabic_ui {
+            "اكتب عربي: انقر للكتابة بالعربية، وانقر مرة أخرى للرجوع"
+        } else {
+            "Type3arabi: click to type Arabic, click again to switch back"
+        };
+        let mut t = match hotkey {
+            // U+200E keeps a Latin chord in its own order after Arabic text.
+            Some(k) if arabic_ui => format!("{base} (\u{200E}{k})"),
+            Some(k) => format!("{base} ({k})"),
+            None => base.to_string(),
+        };
+        while t.encode_utf16().count() > 127 {
+            t.pop();
+        }
+        t
+    }
+
+    /// The right-click menu: (command, label); `SEPARATOR` = a separator line.
+    pub fn menu(arabic_ui: bool, hotkey: Option<&str>) -> Vec<(u32, String)> {
+        let t = |en: &str, ar: &str| if arabic_ui { ar } else { en }.to_string();
+        let mut switch = t(
+            "Switch to or from Type3arabi",
+            "التبديل إلى «اكتب عربي» أو منه",
+        );
+        if let Some(k) = hotkey {
+            switch = format!("{switch}\t{k}");
+        }
+        vec![
+            (CMD_SWITCH, switch),
+            (SEPARATOR, String::new()),
+            (CMD_SHORTCUTS, t("Typing shortcuts…", "اختصارات الكتابة…")),
+            (CMD_SETTINGS, t("Settings…", "الإعدادات…")),
+            (SEPARATOR, String::new()),
+            (CMD_HIDE, t("Hide this icon", "إخفاء هذه الأيقونة")),
+        ]
+    }
+
+    /// Window classes that are never "the app the user was typing in": the taskbars, the desktop
+    /// and the notification-area overflow. The click on the icon makes the taskbar the foreground
+    /// window, so the companion looks past these, top of the z-order down.
+    pub fn is_shell_class(class: &str) -> bool {
+        const SHELL: [&str; 7] = [
+            "Shell_TrayWnd",
+            "Shell_SecondaryTrayWnd",
+            "NotifyIconOverflowWindow",
+            "TopLevelWindowForOverflowXamlIsland",
+            "Progman",
+            "WorkerW",
+            "Windows.UI.Core.CoreWindow",
+        ];
+        SHELL.contains(&class)
+    }
+}
+
 /// Should the companion drop this ar-SA keyboard layout ("0401:<KLID>")? Only an *Arabic* layout
 /// (KLID ending in 0401, e.g. Arabic 101 = "0401:00000401") that the user did not keep. Windows'
 /// hidden US layout under Arabic ("0401:00000409"), which the TIP runs on, is never a stray.
@@ -25,6 +93,18 @@ pub fn arabic_hotkey_target(loaded: &[usize]) -> Option<usize> {
     arabic()
         .find(|h| (h >> 16) & 0x3FF != ARABIC)
         .or_else(|| arabic().next())
+}
+
+/// The Latin keyboard the hotkey (and the switch icon) goes back to when the app has no remembered
+/// one: English first, else the first non-Arabic layout (same rule as the TIP's tray click,
+/// t3a-tip traymenu::latin_layout; Owner 2026-12-04).
+pub fn latin_hotkey_target(loaded: &[usize]) -> Option<usize> {
+    const ARABIC: usize = 0x01;
+    const ENGLISH: usize = 0x09;
+    let latin = || loaded.iter().copied().filter(|h| h & 0x3FF != ARABIC);
+    latin()
+        .find(|h| h & 0x3FF == ENGLISH)
+        .or_else(|| latin().next())
 }
 
 /// Gaps between the companion's sign-in checks for stray keyboards (after the one at start): at
@@ -144,6 +224,51 @@ mod tests {
             gaps(false),
             [Some(20_000), Some(40_000), Some(120_000), None, None]
         );
+    }
+    #[test]
+    fn back_to_english_first() {
+        let (us, fr, ar101, t3a_base) = (0x0409_0409, 0x040C_040C, 0x0401_0401, 0x0409_0401);
+        assert_eq!(latin_hotkey_target(&[fr, t3a_base, ar101, us]), Some(us));
+        assert_eq!(latin_hotkey_target(&[ar101, fr]), Some(fr));
+        assert_eq!(latin_hotkey_target(&[ar101, t3a_base]), None);
+    }
+    #[test]
+    fn switch_icon_text_follows_the_display_language() {
+        use switcher::*;
+        assert_eq!(
+            tooltip(false, Some("Ctrl+Alt+A")),
+            "Type3arabi: click to type Arabic, click again to switch back (Ctrl+Alt+A)"
+        );
+        // "اكتب عربي" U+0627 U+0643 U+062A U+0628 U+0020 U+0639 U+0631 U+0628 U+064A; U+200E before the chord.
+        let ar = tooltip(true, Some("Ctrl+Alt+A"));
+        assert!(ar.starts_with("اكتب عربي") && ar.ends_with("(\u{200E}Ctrl+Alt+A)"));
+        assert!(!tooltip(true, None).contains('('));
+        assert!(
+            tooltip(true, Some("Ctrl+Alt+Shift+F12"))
+                .encode_utf16()
+                .count()
+                <= 127
+        );
+        let m = menu(false, Some("Ctrl+Alt+A"));
+        assert_eq!(
+            m[0],
+            (
+                CMD_SWITCH,
+                "Switch to or from Type3arabi\tCtrl+Alt+A".into()
+            )
+        );
+        assert_eq!(m.last().unwrap().0, CMD_HIDE);
+        // One label language per menu: no English words in the Arabic one.
+        assert!(menu(true, None)
+            .iter()
+            .all(|(_, t)| !t.chars().any(|c| c.is_ascii_alphabetic())));
+    }
+    #[test]
+    fn the_shell_is_never_the_target_app() {
+        assert!(switcher::is_shell_class("Shell_TrayWnd"));
+        assert!(switcher::is_shell_class("Progman"));
+        assert!(!switcher::is_shell_class("Notepad"));
+        assert!(!switcher::is_shell_class("Chrome_WidgetWin_1"));
     }
     #[test]
     fn parses_defaults_and_rejects_bare_keys() {

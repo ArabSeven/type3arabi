@@ -47,6 +47,7 @@ font_size = 18
 footer_hints = "auto"
 show_dialect_badge = true
 tray_icon = true             # the ع / A mode icon and its menu in the taskbar (docs/05 §6)
+switch_icon = true           # the always-visible Type3arabi icon: one click to switch to it (docs/05 §6.2)
 
 [apps]
 excluded = []

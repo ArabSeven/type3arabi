@@ -1,21 +1,27 @@
 //! t3a-hotkey — global activation hotkey companion (docs/02 §11) and small installer helper.
 //!
-//!   t3a-hotkey.exe                    at sign-in: runs the hotkey and keeps the keyboard list tidy;
-//!                                     exits after the sign-in checks if both are off in Settings
+//!   t3a-hotkey.exe                    at sign-in: runs the hotkey, the switch icon (switch_icon.rs)
+//!                                     and keeps the keyboard list tidy; exits after the sign-in
+//!                                     checks if all three are off in Settings
 //!   t3a-hotkey.exe --tidy             unload Arabic layouts the user did not choose (see profile.rs)
 //!   t3a-hotkey.exe --enable-profile   enable the Type3arabi keyboard for the signed-in user
 //!   t3a-hotkey.exe --disable-profile  remove it from the user's keyboards
 //!   t3a-hotkey.exe --restart-warning  explain what may not work until the next restart
 //!   t3a-hotkey.exe --list-profiles    print the user's input profiles (what Win+Space lists)
 //!
-//! Hotkey loop: a message-only window registers the hotkey (MOD_NOREPEAT); WM_HOTKEY switches the
-//! foreground window between the Arabic (Type3arabi) keyboard and the last non-Arabic one via
-//! WM_INPUTLANGCHANGEREQUEST. No hooks (R5). The Settings app posts `WM_APP_RELOAD` to the window class
-//! `Type3arabi_Hotkey` after changing settings. Tidy-up: checks at start, 20 s, 1 min and 3 min, then
+//! Hotkey loop: a hidden window registers the hotkey (MOD_NOREPEAT); WM_HOTKEY switches the
+//! foreground window between the Arabic (Type3arabi) keyboard and the last non-Arabic one (English
+//! first) via WM_INPUTLANGCHANGEREQUEST. A click on the switch icon does the same for the app the user
+//! was in (switch_icon.rs). No hooks (R5). The Settings app posts `WM_APP_RELOAD` to the window class
+//! `Type3arabi_Hotkey` after changing settings (a hidden top-level window since 1.1.5, so it can own
+//! the notification icon; message-only before). Tidy-up: checks at start, 20 s, 1 min and 3 min, then
 //! every 5 minutes if `privacy.remove_stray_keyboards` is on. Each check compares the session's loaded
 //! layouts (one user32 call) and runs `profile::tidy` only when they changed, so an Arabic 101 that
 //! Windows loads later (sign-in screen, unlock, an app) does not stay in the list.
 #![cfg_attr(windows, windows_subsystem = "windows")]
+
+#[cfg(windows)]
+mod switch_icon;
 
 fn main() {
     #[cfg(not(windows))]
@@ -26,9 +32,10 @@ fn main() {
 
 #[cfg(windows)]
 mod win {
-    use std::sync::atomic::{AtomicIsize, AtomicUsize, Ordering};
+    use crate::switch_icon;
+    use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicUsize, Ordering};
     use t3a_engine::Config;
-    use t3a_hotkey::{parse, HotkeySpec};
+    use t3a_hotkey::{parse, switcher, HotkeySpec};
     use windows::core::{w, PCWSTR};
     use windows::Win32::Foundation::{
         GetLastError, ERROR_ALREADY_EXISTS, HWND, LPARAM, LRESULT, WPARAM,
@@ -43,8 +50,8 @@ mod win {
     use windows::Win32::UI::WindowsAndMessaging::{
         CreateWindowExW, DefWindowProcW, DispatchMessageW, GetForegroundWindow, GetMessageW,
         GetWindowThreadProcessId, KillTimer, MessageBoxW, PostMessageW, PostQuitMessage,
-        RegisterClassW, SetTimer, HWND_MESSAGE, MB_ICONINFORMATION, MB_OK, MSG, WINDOW_EX_STYLE,
-        WINDOW_STYLE, WM_APP, WM_HOTKEY, WM_INPUTLANGCHANGEREQUEST, WM_TIMER, WNDCLASSW,
+        RegisterClassW, SetTimer, MB_ICONINFORMATION, MB_OK, MSG, WM_APP, WM_HOTKEY,
+        WM_INPUTLANGCHANGEREQUEST, WM_TIMER, WNDCLASSW, WS_EX_TOOLWINDOW, WS_POPUP,
     };
 
     /// Sent by the Settings app after it rewrote `config.toml`.
@@ -64,6 +71,16 @@ mod win {
             }
             "--restart-warning" => {
                 restart_warning();
+                0
+            }
+            "--last-app" => {
+                // Diagnostics: which window a click on the switch icon would go back to (class and
+                // process id only, never titles or text).
+                let w = switch_icon::last_app_window().map(switch_icon::describe);
+                print_out(&format!(
+                    "{w:?}
+"
+                ));
                 0
             }
             "--tidy" => {
@@ -103,7 +120,6 @@ mod win {
 
     /// Print every input profile (to the calling console; this is a GUI-subsystem exe).
     fn list_profiles() {
-        use std::io::Write;
         let mut out = String::from(
             "lang  kind    enabled  name
 ",
@@ -118,6 +134,12 @@ mod win {
                 p.name
             ));
         }
+        print_out(&out);
+    }
+
+    /// Print to the calling console; this is a GUI-subsystem exe.
+    fn print_out(out: &str) {
+        use std::io::Write;
         // Redirected output (pipe/file) works as is; a bare GUI-subsystem exe has to attach to the
         // console it was started from.
         if std::io::stdout().write_all(out.as_bytes()).is_err() {
@@ -176,6 +198,7 @@ mod win {
         unsafe {
             let _ = UnregisterHotKey(Some(hwnd), HOTKEY_ID);
             let config = load_config();
+            HOTKEY_ON.store(false, Ordering::Relaxed);
             if !config.global_hotkey_enabled {
                 t3a_paths::write_hotkey_status("off", "");
                 return false;
@@ -199,6 +222,7 @@ mod win {
                 return false;
             }
             t3a_paths::write_hotkey_status("ok", &config.global_hotkey);
+            HOTKEY_ON.store(true, Ordering::Relaxed);
             true
         }
     }
@@ -210,11 +234,19 @@ mod win {
     /// Last non-Arabic keyboard of the foreground window (message thread only).
     static LAST_LATIN: AtomicIsize = AtomicIsize::new(0);
 
-    /// Switch the foreground window between Arabic (Type3arabi) and the last non-Arabic keyboard.
-    fn toggle() {
-        // SAFETY: plain Win32 queries on the foreground window.
+    /// Is the global hotkey registered (message thread only)? The switch icon names it if so.
+    static HOTKEY_ON: AtomicBool = AtomicBool::new(false);
+
+    fn hotkey_text(config: &Config) -> Option<String> {
+        HOTKEY_ON
+            .load(Ordering::Relaxed)
+            .then(|| config.global_hotkey.clone())
+    }
+
+    /// Switch `fg` between Arabic (Type3arabi) and the last non-Arabic keyboard.
+    fn toggle(fg: HWND) {
+        // SAFETY: plain Win32 queries on a top-level window.
         unsafe {
-            let fg = GetForegroundWindow();
             if fg.is_invalid() {
                 return;
             }
@@ -228,10 +260,10 @@ mod win {
                 if loaded.contains(&last) {
                     Some(last)
                 } else {
-                    loaded
-                        .iter()
-                        .copied()
-                        .find(|h| primary_lang(*h) != LANG_ARABIC)
+                    t3a_hotkey::latin_hotkey_target(
+                        &loaded.iter().map(|h| h.0 as usize).collect::<Vec<_>>(),
+                    )
+                    .map(|h| HKL(h as *mut _))
                 }
             } else {
                 LAST_LATIN.store(cur.0 as isize, Ordering::Relaxed);
@@ -254,12 +286,45 @@ mod win {
     unsafe extern "system" fn wndproc(h: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
         match msg {
             WM_HOTKEY if w.0 as i32 == HOTKEY_ID => {
-                toggle();
+                toggle(GetForegroundWindow());
                 LRESULT(0)
             }
             WM_APP_RELOAD => {
                 register(h);
+                sync_icon(h, false);
                 schedule_tidy(h);
+                LRESULT(0)
+            }
+            switch_icon::WM_APP_ICON => {
+                match switch_icon::event(w, l) {
+                    switch_icon::Event::Switch => switch_icon::begin_switch(h),
+                    switch_icon::Event::Menu(x, y) => {
+                        let hotkey = hotkey_text(&load_config());
+                        match switch_icon::menu(h, x, y, hotkey.as_deref()) {
+                            Some(switcher::CMD_SWITCH) => switch_icon::begin_switch(h),
+                            Some(switcher::CMD_SHORTCUTS) => {
+                                switch_icon::open_settings(Some("shortcuts"))
+                            }
+                            Some(switcher::CMD_SETTINGS) => switch_icon::open_settings(None),
+                            Some(switcher::CMD_HIDE) => {
+                                hide_icon();
+                                sync_icon(h, false);
+                                schedule_tidy(h);
+                            }
+                            _ => {}
+                        }
+                    }
+                    switch_icon::Event::Hover => switch_icon::hovered(),
+                    switch_icon::Event::None => {}
+                }
+                LRESULT(0)
+            }
+            m if m == switch_icon::taskbar_created() => {
+                sync_icon(h, true);
+                LRESULT(0)
+            }
+            WM_TIMER if w.0 == switch_icon::SWITCH_TIMER => {
+                switch_icon::finish_switch(h, toggle);
                 LRESULT(0)
             }
             WM_TIMER if w.0 == TIDY_TIMER => {
@@ -269,6 +334,35 @@ mod win {
                 LRESULT(0)
             }
             _ => DefWindowProcW(h, msg, w, l),
+        }
+    }
+
+    /// Show, update or remove the switch icon to match the settings.
+    fn sync_icon(hwnd: HWND, force: bool) {
+        let config = load_config();
+        switch_icon::sync(
+            hwnd,
+            config.switch_icon,
+            hotkey_text(&config).as_deref(),
+            force,
+        );
+    }
+
+    /// "Hide this icon": `appearance.switch_icon = false` in config.toml (Settings can turn it back
+    /// on). Written to a temporary file and renamed, as the TIP does, so no reader sees half a file.
+    fn hide_icon() {
+        let path = t3a_paths::config_path();
+        let mut config = load_config();
+        config.switch_icon = false;
+        let tmp = path.with_extension("toml.hotkey-tmp");
+        let ok = path
+            .parent()
+            .is_some_and(|d| std::fs::create_dir_all(d).is_ok())
+            && std::fs::write(&tmp, config.to_toml()).is_ok()
+            && std::fs::rename(&tmp, &path).is_ok();
+        if !ok {
+            let _ = std::fs::remove_file(&tmp);
+            t3a_paths::log_error("switch icon: could not save the settings");
         }
     }
 
@@ -287,7 +381,7 @@ mod win {
                 }
                 None => {
                     let _ = KillTimer(Some(hwnd), TIDY_TIMER);
-                    if !config.global_hotkey_enabled {
+                    if !config.global_hotkey_enabled && !config.switch_icon {
                         PostQuitMessage(0);
                     }
                 }
@@ -314,23 +408,27 @@ mod win {
                 ..Default::default()
             };
             RegisterClassW(&wc);
+            // A hidden top-level window (never shown): a message-only one cannot own a notification
+            // icon's menu nor receive the TaskbarCreated broadcast.
             let Ok(hwnd) = CreateWindowExW(
-                WINDOW_EX_STYLE(0),
+                WS_EX_TOOLWINDOW,
                 class,
                 class,
-                WINDOW_STYLE(0),
+                WS_POPUP,
                 0,
                 0,
                 0,
                 0,
-                Some(HWND_MESSAGE),
+                None,
                 None,
                 Some(hinst.into()),
                 None,
             ) else {
                 return 1;
             };
+            switch_icon::taskbar_created();
             register(hwnd);
+            sync_icon(hwnd, false);
             tidy_if_changed();
             TIDY_CHECKS.store(1, Ordering::Relaxed);
             schedule_tidy(hwnd);
