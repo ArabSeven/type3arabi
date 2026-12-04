@@ -58,12 +58,34 @@ pub mod switcher {
             (
                 CMD_KEEP_VISIBLE,
                 t(
-                    "Keep this icon on the taskbar…",
-                    "إبقاء هذه الأيقونة ظاهرة في شريط المهام…",
+                    "Keep icon always visible in taskbar…",
+                    "إبقاء الأيقونة ظاهرة دائماً في شريط المهام…",
                 ),
             ),
             (CMD_HIDE, t("Hide this icon", "إخفاء هذه الأيقونة")),
         ]
+    }
+
+    /// What to do on Windows' Taskbar page, shown as a notification from the icon just before the page
+    /// opens (Windows has no link to the section itself). `(title, text)`, within `szInfoTitle` (63)
+    /// and `szInfo` (255) UTF-16 units. "Type3arabi" is the name Windows lists (the exe's
+    /// FileDescription), so it stays Latin in the Arabic text, isolated by U+2068/U+2069.
+    pub fn keep_visible_tip(arabic_ui: bool) -> (String, String) {
+        if arabic_ui {
+            (
+                "إبقاء أيقونة «اكتب عربي» ظاهرة".into(),
+                "في الصفحة التي تُفتح الآن: افتح «أيقونات علبة النظام الأخرى» \
+                 (\u{2068}Other system tray icons\u{2069}) وشغّل \u{2068}Type3arabi\u{2069}."
+                    .into(),
+            )
+        } else {
+            (
+                "Keep the Type3arabi icon visible".into(),
+                "On the page that opens now: expand \"Other system tray icons\" and switch \
+                 \"Type3arabi\" on."
+                    .into(),
+            )
+        }
     }
 
     /// Window classes that are never "the app the user was typing in": the taskbars, the desktop
@@ -268,6 +290,11 @@ mod tests {
         );
         assert_eq!(m.last().unwrap().0, CMD_HIDE);
         assert!(m.iter().any(|(c, _)| *c == CMD_KEEP_VISIBLE));
+        for arabic in [false, true] {
+            let (title, text) = keep_visible_tip(arabic);
+            assert!(title.encode_utf16().count() <= 63 && text.encode_utf16().count() <= 255);
+            assert!(text.contains("Type3arabi") && text.contains("Other system tray icons"));
+        }
         // One label language per menu: no English words in the Arabic one.
         assert!(menu(true, None)
             .iter()

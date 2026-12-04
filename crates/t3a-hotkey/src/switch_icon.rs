@@ -374,9 +374,27 @@ pub fn menu(hwnd: HWND, x: i32, y: i32, hotkey: Option<&str>) -> Option<u32> {
 /// Open Windows' Taskbar settings ("Other system tray icons"): Windows lets only the user move a
 /// notification icon out of the overflow, so this is the whole help we give (docs/05 §6.2; never
 /// the undocumented `NotifyIconSettings` registry).
-pub fn open_taskbar_settings() {
-    use windows::Win32::UI::Shell::ShellExecuteW;
+pub fn open_taskbar_settings(hwnd: HWND) {
+    use windows::Win32::UI::Shell::{ShellExecuteW, NIF_INFO, NIIF_INFO};
     use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+    // The steps, as a notification from our icon: the page opens with the section collapsed.
+    let (title, text) = switcher::keep_visible_tip(arabic_ui());
+    let mut nid = data(hwnd);
+    nid.uFlags = NIF_INFO;
+    nid.dwInfoFlags = NIIF_INFO;
+    // Whole-field writes: NOTIFYICONDATAW is packed on x86 (no references into it).
+    let mut info = [0u16; 256];
+    for (d, c) in info.iter_mut().take(255).zip(text.encode_utf16()) {
+        *d = c;
+    }
+    nid.szInfo = info;
+    let mut info_title = [0u16; 64];
+    for (d, c) in info_title.iter_mut().take(63).zip(title.encode_utf16()) {
+        *d = c;
+    }
+    nid.szInfoTitle = info_title;
+    // SAFETY: NIM_MODIFY on our own icon with a fully initialised struct.
+    let _ = unsafe { Shell_NotifyIconW(NIM_MODIFY, &nid) };
     // SAFETY: ShellExecuteW with static NUL-terminated strings.
     let r = unsafe {
         ShellExecuteW(

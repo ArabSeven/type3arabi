@@ -7,8 +7,10 @@ fn main() {
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
         return;
     }
+    // FileDescription is the name Windows lists under Taskbar → Other system tray icons and in Task
+    // Manager: plain "Type3arabi", so users find it (Owner, 2026-12-04).
     let rc = version_rc(
-        "Type3arabi global hotkey companion",
+        "Type3arabi",
         "t3a-hotkey.exe",
         0x1, // VFT_APP
     );
