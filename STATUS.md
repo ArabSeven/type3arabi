@@ -46,8 +46,13 @@ Evidence (`CARGO_TARGET_DIR=target/staging`; model `target/type3arabi-115.dat`):
   Bench keystroke p50 0.066 ms, p99 0.723 ms; commit p99 0.035 ms.
 - Live on this PC (Windows 11, staging companion): the switch icon from the overflow switched Notepad English →
   Arabic · Type3arabi → English.
+Dev-installed 2026-12-04 15:34 (`dev-install.ps1` + release `t3a-hotkey.exe` and `Type3arabi Settings.exe` copied;
+SHA-256 of all five installed files = build). Installed companion: the icon is in the overflow (^) with the tooltip
+"Type3arabi: click to type Arabic, click again to switch back (Alt+Shift+D)"; Alt+Shift+D switched Notepad to ع.
+**Open:** Character Map (charmap.exe) did not switch, neither by the hotkey nor by the icon (same toggle; backlog M7).
 **Not verified by the agent:** the right-click menu of the switch icon on the real taskbar; the ع click hand-off in a
-real app with the installed DLL (harness only); WebView2 rendering of the new Settings switch.
+real app with the installed DLL (harness only: the open Notepad still has the 1.1.5 DLL and unsaved tabs, so it was
+not restarted); WebView2 rendering of the new Settings switch.
 
 ## Work 2026-12-03 (cont.): tray icon (GitHub issue #1) + model 2026120301 — dev-installed, not released
 Dev-installed 2026-12-04 (`scripts/dev-install.ps1`: x64/x86 DLLs = `target	ip` build, model SHA-256 `ee62d19a…a9bb`; the
@@ -825,6 +830,8 @@ pass; the RC should change as little as possible between the Owner's test and re
   sinks in host apps, post-RC). Spikes S1/S3/S4/S5 re-runs and S2 (password fields) — Owner real-app checks.
 - M1: `auto` prior from GetUserGeoID (docs/03 §7.2) and persisting π (KIND_DIALECT records) — deferred: changes first-word
   ranking for every user; needs an eval design (O5 golden set) before shipping.
+- M7: the companion's switch (hotkey or icon) does not change Character Map's keyboard; find out why (dialog-class
+  target? `WM_INPUTLANGCHANGEREQUEST` refused?) and whether other dialog-only apps behave the same.
 - M3: model gaps seen in the harness: `Zaher` → ظهر first (ظاهر #4); `Dabet` cannot reach ضابط; `akhbarak` (D-list).
 - M3: `3ilm` → now عالم, علم (#2), عيلم (#3) (was عيلم above علم): ranking retune deferred (re-tunes broke `ahlan`, D25).
 - M3: surrounding-text context (docs/02 §12.1) — only our own last commits are used; deferred.
