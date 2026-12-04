@@ -2,7 +2,7 @@
 
 Question: how should Type3arabi show and switch its Arabic ⇄ Latin mode from the taskbar, and how can an
 icon help a user reach Type3arabi from another keyboard? Prompted by GitHub issue #1 and the Owner's report
-that left-clicking the ع icon showed "A" while typing stayed Arabic.
+that left-clicking the ⁧ع⁩ icon showed "A" while typing stayed Arabic.
 
 Confidence labels: **[doc]** = Microsoft documentation; **[code]** = read in the product's source;
 **[product doc]** = vendor help page; **[forum]** = user report; **[inference]** = our reasoning from the
@@ -219,7 +219,7 @@ only exists while we are the active keyboard):
 
 ## Recommended standards for Type3arabi
 
-1. **Mode lives in the input indicator only.** Keep the single `GUID_LBI_INPUTMODE` button (ع / A), black-and-white
+1. **Mode lives in the input indicator only.** Keep the single `GUID_LBI_INPUTMODE` button (⁧ع⁩ / A), black-and-white
    ICO in the DLL, 16–48 px incl. 20 px for the secure desktop. Do not add a second always-on mode icon.
    (§1.1 IME requirements; §1.2 every TSF IME surveyed.)
 2. **Mode is global per user by default.** Store Arabic/Latin in `GUID_COMPARTMENT_KEYBOARD_OPENCLOSE`
@@ -251,7 +251,7 @@ only exists while we are the active keyboard):
    menu change writes shared config and applies to all apps, never "this app only".
    (§5 MS IME/CorvusSKK/Keyman menus; §3 menu runs in the clicked process.)
 8. **One label language.** Menu and tooltip follow the Windows display language (Arabic UI → Arabic labels with RTL
-   menu flags, otherwise English); no bilingual strings. Brand per AGENTS.md: "Type3arabi" / «اكتب عربي».
+   menu flags, otherwise English); no bilingual strings. Brand per AGENTS.md: "Type3arabi" / «⁧اكتب عربي⁩».
    (§5 Microsoft/CorvusSKK practice.)
 9. **Opt-out everywhere.** "Hide icon" in the menu and Settings for the indicator item; a separate switch for any
    companion icon; first-run toast can be disabled. (§4 "user should have the final say".)

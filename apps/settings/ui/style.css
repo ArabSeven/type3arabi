@@ -143,6 +143,7 @@ code { font-size: 12px; background: var(--field); padding: 1px 5px; border-radiu
 /* ---- bidi: English lines are their own left-to-right runs (periods and dashes stay where they belong),
    aligned right under the Arabic they translate (Owner, 2026-09-25) */
 [lang="en"], small, code { direction: ltr; unicode-bidi: isolate; }
+small[lang="ar"] { direction: rtl; }
 small, .hint > span, .slogan > span, .support p > span, #status > span, #import-summary > span { display: block; text-align: right; }
 h1 small, h2 small, h2.sub small, button.coffee [lang="en"] { display: inline; }
 a { color: var(--accent-text); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }

@@ -23,8 +23,8 @@ Sources: yamli.com/about/keyboard, en.wikipedia.org/wiki/Yamli.
   Alt+Shift / Win+Space; required .NET 2.0. Later Afkar tools added Autocomplete (context-based, trained on
   Wikipedia/Quran/Bible), Morph (analysis with diacritic choices) and Multilingual (Bing translation).
   The Afkar site went down in 2015.
-- Documented digit conventions: `2`→ء/أ, `3`→ع, `3'`→غ, `4`→غ, `5`→خ, `6`→ط, `6'`→ظ, `7`→ح, `7'`→خ, `8`→ق, `9`→ص.
-  Abbreviation expansion: ISA→إن شاء الله, S3→سلام عليكم, LOL→هاهاهاها, THX→شكرا, PLZ→من فضلك, B4→قبل, etc.
+- Documented digit conventions: `2`→⁧ء⁩/⁧أ⁩, `3`→⁧ع⁩, `3'`→⁧غ⁩, `4`→⁧غ⁩, `5`→⁧خ⁩, `6`→⁧ط⁩, `6'`→⁧ظ⁩, `7`→⁧ح⁩, `7'`→⁧خ⁩, `8`→⁧ق⁩, `9`→⁧ص⁩.
+  Abbreviation expansion: ISA→⁧إن شاء الله⁩, S3→⁧سلام عليكم⁩, LOL→⁧هاهاهاها⁩, THX→⁧شكرا⁩, PLZ→⁧من فضلك⁩, B4→⁧قبل⁩, etc.
 - **We take:** IME-under-Arabic-language integration (proves the UX), digit table incl. apostrophe variants,
   abbreviation/phrase expansion, diacritic-choice idea (Morph). **We avoid:** managed runtime inside host
   processes (.NET 2.0 dependency), cloud dependencies.
@@ -43,7 +43,7 @@ ujca.cz/resources/ime/maren (archived installer + usage table).
 
 | Project | License | Relevance |
 |---|---|---|
-| ArabiziKit (`rb2625/arabizi-kit`, 2026) | MIT | Hybrid lexicon-first + context-rule engine producing ranked candidates; dialect hints (9=ق in Morocco vs ص in Egypt; doubled consonants; emphatic capitals; assimilated article); learned word table + char trigram LM + Naive Bayes dialect classifier. Reported **sentence**-exact on external sets: EGY 0.376, LEV 0.296, MAG 0.088 (hit@3 0.526/0.429/0.115) — shows rules alone are not enough and **a large LM + lexicon is the key lever**. We adopt its context-rule ideas as seed rules. |
+| ArabiziKit (`rb2625/arabizi-kit`, 2026) | MIT | Hybrid lexicon-first + context-rule engine producing ranked candidates; dialect hints (9=⁧ق⁩ in Morocco vs ⁧ص⁩ in Egypt; doubled consonants; emphatic capitals; assimilated article); learned word table + char trigram LM + Naive Bayes dialect classifier. Reported **sentence**-exact on external sets: EGY 0.376, LEV 0.296, MAG 0.088 (hit@3 0.526/0.429/0.115) — shows rules alone are not enough and **a large LM + lexicon is the key lever**. We adopt its context-rule ideas as seed rules. |
 | CAMeL Lab seq2seq-transliteration-tool | see repo | Shazal, Usman & Habash 2020 (WANLP): unified Arabizi detection + transliteration; seq2seq trained on BOLT Egyptian (LDC, non-redistributable). |
 | saschanaz/ime-rs | see repo | Rust port of Microsoft SampleIME, working. Template for our COM/TSF structure. |
 | mkpoli/ainuKey | see repo | Minimal working windows-rs TIP (romaji→katakana) with preedit/commit — proves our stack. |
@@ -72,7 +72,7 @@ See `data/sources.toml` for every dataset with license status. Key facts:
 - Parallel Arabizi corpora exist (Jordanian 25k pairs, several HF sets) but most have **no stated license**
   ⇒ eval-only until authors grant permission. Hence the **golden-set protocol** (owned CC0 data).
 - Diacritized text: Tashkeela (75M words, mostly classical; license conflicting), Maknuune (Palestinian,
-  CC BY-SA). FineWeb-2's naturally marked tokens (e.g. شكراً) give us the critical-diacritics statistics without them.
+  CC BY-SA). FineWeb-2's naturally marked tokens (e.g. ⁧شكراً⁩) give us the critical-diacritics statistics without them.
 
 ## 5. Platform facts that shaped the architecture
 - Windows blocks IMM32 IMEs in modern apps; custom IMEs must be **TSF** TIPs, loaded into each app process,

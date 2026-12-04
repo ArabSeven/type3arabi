@@ -5,10 +5,10 @@ its (customizable) activation shortcut, then acts exactly like Maren/Yamli". Thi
 so switching costs days, not weeks. Engine (`t3a-engine`) and popup (`t3a-ui`) are reused unchanged.
 
 ## 1. Shape
-- `t3a-overlay.exe`: tray app (notification-area icon ع), per-user, started at sign-in. Idle: message loop
+- `t3a-overlay.exe`: tray app (notification-area icon ⁧ع⁩), per-user, started at sign-in. Idle: message loop
   only, **no hook installed**, 0 CPU, ~3 MB.
 - Activation hotkey (`RegisterHotKey`, default Ctrl+Alt+A, customizable) toggles **Active**; tray icon turns
-  accent-colored; a small toast "عربي" appears for 1 s.
+  accent-colored; a small toast "⁧عربي⁩" appears for 1 s.
 - Active: installs `WH_KEYBOARD_LL` hook (hook proc must return within ~1 s system timeout — ours is µs;
   heavy work posted to the UI thread). Deactivating removes the hook.
 

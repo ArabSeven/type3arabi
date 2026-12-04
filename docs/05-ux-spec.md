@@ -44,7 +44,7 @@ user sees and feels. All dimensions are in DIPs at 96 DPI (scale by DPI/96).
 - Arabic text right-aligned, reading direction RTL, via DirectWrite (`DWRITE_READING_DIRECTION_RIGHT_TO_LEFT`,
   `DWRITE_TEXT_ALIGNMENT_LEADING`).
 - The **harakat button** `◌َ` (28×28) appears on the left end of the highlighted/hovered row; tooltip
-  "تشكيل – Add diacritics (Tab)".
+  "⁧تشكيل⁩ – Add diacritics (Tab)".
 - Row markers (left end, secondary color, 11 DIP): completion `⋯`, custom word `★`, raw Latin `EN`.
   Exact words, phrases, OOV: no marker.
 - No row numbers (digits are letters in Arabizi).
@@ -97,11 +97,11 @@ Below the composition, right edges aligned (RTL), flip above near the screen bot
 | Enter | insert highlighted, no space |
 | ↓ ↑ / Shift+Tab | move highlight (wraps) · PgDn/PgUp pages |
 | Tab | diacritics editor for the highlighted word |
-| Ctrl+Enter | insert highlighted **with harakat from your vowels** (`3allam` → عَلَّم) |
+| Ctrl+Enter | insert highlighted **with harakat from your vowels** (`3allam` → ⁧عَلَّم⁩) |
 | Esc | insert exactly what you typed in Latin |
 | Shift+Space | insert exactly what you typed in Latin, plus a space (no need to scroll to the Latin row) |
 | Backspace | edit the Latin; right after inserting a word, Backspace brings the word back for re-choosing |
-| , ; ? | insert word, then ، ؛ ؟ |
+| , ; ? | insert word, then ، ⁧؛ ؟⁩ |
 | Ctrl+Space | Arabic ⇄ Latin typing |
 | Numpad digits | always numbers |
 
@@ -114,7 +114,7 @@ the footer shows the current keys as keycaps: `Space إدراج · Tab تشكي�
 
 ## 4. Tashkeel (diacritics) editor — inside the same popup
 
-### 4.1 Anatomy (example word شكراً; revised 2026-09-23 per Owner review)
+### 4.1 Anatomy (example word ⁧شكراً⁩; revised 2026-09-23 per Owner review)
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
 │ [✕ مسح الكل]                           [② شَكَراً]  [① شُكْراً ✦من كتابتك] │  clear-all button (left),
@@ -146,7 +146,7 @@ Arabic/Latin labels are laid out piece by piece (keycap + Arabic label) instead 
   Shift+click or drag = range. Plain arrows collapse the selection to the focused letter.
 - With one letter selected, a vowel, sukun or tanween **auto-advances** to the next letter; shadda and dagger
   alif stay (so `w` then `a` gives shadda+fatha on the same letter). With several selected, focus stays.
-- **مسح الكل** (clear all) at the top removes every mark from every letter; `x` clears the selected letters.
+- **⁧مسح الكل⁩** (clear all) at the top removes every mark from every letter; `x` clears the selected letters.
 - Mouse: click a palette cell = press its key; click a chip = that quick pick.
 
 ### 4.3 Mark keys (mnemonics shown in the palette)
@@ -167,18 +167,18 @@ Arabic/Latin labels are laid out piece by piece (keycap + Arabic label) instead 
 | Tab (the open-editor key) | back to the candidate list, like Esc (Owner, 2026-09-25) | Shift+Tab: previous quick pick |
 | any other letter or digit | insert the edited word, then start a new word with that key (typing is never swallowed; fix 2026-09-25) | |
 | Ctrl/Alt shortcuts | insert the edited word, then the app gets the shortcut | |
-Validity: marks allowed on every letter except ا and ى (ا accepts only fathatan, rendered per tanween style);
+Validity: marks allowed on every letter except ⁧ا⁩ and ⁧ى⁩ (⁧ا⁩ accepts only fathatan, rendered per tanween style);
 one vowel/sukun/tanween per letter (new replaces old); shadda combinable with a vowel/tanween.
 Invalid key ⇒ brief palette flash, no change.
 
 ### 4.4 Quick picks
-Order: ① vowel-derived harakat (badge "من كتابتك / from your typing") when it differs from the others,
+Order: ① vowel-derived harakat (badge "⁧من كتابتك⁩ / from your typing") when it differs from the others,
 then corpus variants by probability (`docs/03 §10.5`). Max 8.
 
 ## 5. Critical diacritics by default (no user action)
-- **اللّه** and its family (والله، بالله، لله، اللهم…) styled per Settings → Diacritics (default shadda). Typing
-  `allah` shows: اللّه, الله, (other styles), …
-- **Adverbial tanween**: شكراً، جداً، أهلاً، طبعاً، عفواً، أبداً، مثلاً (data-driven list).
+- **⁧اللّه⁩** and its family (⁧والله، بالله، لله، اللهم⁩…) styled per Settings → Diacritics (default shadda). Typing
+  `allah` shows: ⁧اللّه⁩, ⁧الله⁩, (other styles), …
+- **Adverbial tanween**: ⁧شكراً، جداً، أهلاً، طبعاً، عفواً، أبداً، مثلاً⁩ (data-driven list).
 - Nothing else gets marks automatically; everything else is one Tab away.
 
 ## 6. Tray mode icon (restored 2026-12-03, GitHub issue #1; docs/02 §10)
@@ -186,9 +186,9 @@ Why: each app remembers its own mode, so a user can land in Latin without knowin
 toggle key; a right-click menu is the quickest way to the common settings. Least intrusive form: no extra icon of
 our own — the mode icon sits inside Windows' own input indicator, only while Type3arabi is the active keyboard, and
 one click in its menu hides it for good.
-- Icon **ع** (Arabic) / **A** (Latin letters) next to the language in the taskbar. The tooltip says what a click
-  does and names the key: "Type3arabi · Arabic (ع) · Click: Latin keyboard · Ctrl+Space: Latin letters".
-- **Left click on ع hands the app over to Windows' own Latin keyboard** (English first, else the first non-Arabic
+- Icon **⁧ع⁩** (Arabic) / **A** (Latin letters) next to the language in the taskbar. The tooltip says what a click
+  does and names the key: "Type3arabi · Arabic (⁧ع⁩) · Click: Latin keyboard · Ctrl+Space: Latin letters".
+- **Left click on ⁧ع⁩ hands the app over to Windows' own Latin keyboard** (English first, else the first non-Arabic
   keyboard), so the writing direction, the caret and the app's language follow (Owner, 2026-12-04: Latin letters
   typed through Type3arabi kept Arabic's direction). Left click on **A** (Latin letters, reached with Ctrl+Space or
   the menu) comes back to Arabic. A user with no Latin keyboard installed gets Latin letters instead.
@@ -213,7 +213,7 @@ one click in its menu hides it for good.
   edited) shows it when it gets the focus.
 - "Typing shortcuts…" opens Settings on that page (`--page shortcuts`). In sandboxed (AppContainer) apps and on the
   secure desktop only the mode radios are active.
-- Settings → Keyboard shortcuts → Switching: "Show the ع / A mode icon in the taskbar" (on by default); this is how
+- Settings → Keyboard shortcuts → Switching: "Show the ⁧ع⁩ / A mode icon in the taskbar" (on by default); this is how
   a hidden icon comes back.
 - **One mode for all apps** (`general.mode_scope = "global"`, default): Arabic / Latin letters changed in one app
   (key, click, menu) changes it in every app using Type3arabi, as Windows does for its own input methods since
@@ -226,12 +226,12 @@ Every tray change is checked against these. Each line names the finding it rests
    SampleIME, Mozc, CorvusSKK.)
 2. **The mode follows the user across apps** by default (§6 above). (Windows 8+ per-user input; issue #1;
    complaints about Microsoft Japanese IME's per-app mode.)
-3. **A click acts on the app the user is typing in**, and on the real keyboard: ع → Windows' Latin keyboard, never
+3. **A click acts on the app the user is typing in**, and on the real keyboard: ⁧ع⁩ → Windows' Latin keyboard, never
    Latin letters dressed as Arabic. (Owner report 2026-12-04.)
 4. **The icon always tells the truth**: repainted from every mode change, including another app's
    (`ITfCompartmentEventSink`).
 5. **Teach keys passively**: tooltips and menu rows name the keys; no pop-ups on mode changes or window switches,
-   no centre-screen ع/A flash. (Notification guidance; あ/A complaints.)
+   no centre-screen ⁧ع⁩/A flash. (Notification guidance; あ/A complaints.)
 6. **Someone who knows no shortcut can still get to Type3arabi**: the switch icon (§6.2), on by default
    (Owner, 2026-12-04, over the research's opt-in suggestion), always removable from its own menu and from
    Settings. Windows puts new notification icons behind ^ and only the user can pin one; we never force or nag.
@@ -243,7 +243,7 @@ Every tray change is checked against these. Each line names the finding it rests
     an icon visible, a toast per mode change, network or telemetry (R5, R10).
 
 ### 6.2 Switch icon (companion, `appearance.switch_icon`)
-Why: the ع / A icon exists only while Type3arabi is already the keyboard, so a new user who knows neither
+Why: the ⁧ع⁩ / A icon exists only while Type3arabi is already the keyboard, so a new user who knows neither
 Win+Space nor Ctrl+Alt+A has nothing to click (GitHub issue #1; Owner 2026-12-04).
 - The companion (`t3a-hotkey.exe`, started at sign-in) shows the Type3arabi icon in the notification area, whatever
   keyboard is active. Tooltip: "Type3arabi: click to type Arabic, click again to switch back (Ctrl+Alt+A)".
@@ -260,7 +260,7 @@ Win+Space nor Ctrl+Alt+A has nothing to click (GitHub issue #1; Owner 2026-12-04
   section collapsed and has no deep link; no app may highlight inside it (that would need code in another process,
   R5), and a notification is unreliable (Do Not Disturb hides it). Windows lists us as "Type3arabi" (the exe's
   FileDescription), one entry per exe path. The link under the icon's switch in Settings opens the same guide. Dragging it out of ^ works too.
-  The ع / A indicator itself cannot stay: Windows shows only the active keyboard's indicator (ENG under English).
+  The ⁧ع⁩ / A indicator itself cannot stay: Windows shows only the active keyboard's indicator (ENG under English).
 - Settings → Keyboard shortcuts → Switching: "Always show the Type3arabi icon in the notification area" (on by
   default).
 
@@ -270,7 +270,7 @@ Win+Space nor Ctrl+Alt+A has nothing to click (GitHub issue #1; Owner 2026-12-04
 | General | Arabic⇄Latin toggle key (capture field); Global activation hotkey on/off + capture (shows conflicts: the companion writes `hotkey-status.txt`, "taken"/"invalid" appear under the field); start companion at sign-in; "Add" row when Type3arabi is not in this account's keyboards (per-machine install enabled it for the installing account only) |
 | Typing | Latin keyboard layout (Auto/list); inline preview Arabic/Latin; article joining; Arabic punctuation; numerals Western/Eastern; predictive completions; candidates per page; Backspace re-edit; on focus loss keep preview/Latin; Latin in URL & e-mail fields |
 | Typing shortcuts | (2026-12, Owner request) the user's **overrides only** — the engine's own table is never listed (docs/03 §6.7). Preset cards (switch, one-language description lines, example chips `typed ← result`; presets of one group switch each other off); an add form with a Letter/Word segmented control, "You type" (LTR) ← "You get" (RTL) fields, a one-line explanation of the kind, validation from the engine (the faulty field is outlined, reason in Arabic and English); the user's list (badge, Latin, ←, Arabic, delete); **Ideas** cards that fill the form (habits the engine cannot guess, and text typed often: `9 ← ق`, `c ← ك`, `mbrk ← مبروك`, an address). Saved with the other settings: a preset switch or a list change marks the form unsaved (Save glows, "Unsaved changes — press Save" stays in the footer) and is never dropped when the window regains focus. |
-| Dialect | Auto (live bars of the detected mix) or fixed: شامي Levantine · مصري Egyptian · خليجي Gulf · عراقي Iraqi · مغربي Maghrebi · فصحى MSA |
+| Dialect | Auto (live bars of the detected mix) or fixed: ⁧شامي⁩ Levantine · ⁧مصري⁩ Egyptian · ⁧خليجي⁩ Gulf · ⁧عراقي⁩ Iraqi · ⁧مغربي⁩ Maghrebi · ⁧فصحى⁩ MSA |
 | Diacritics & style | Allah form (4 radios with live preview); adverbial tanween on/off + style; hamza standard/relaxed; harakat from vowels light/full |
 | My words | custom words table (Arabic, Latin spellings, dialect) with add/edit/delete; import/export CSV; learned choices (search, delete); **Export / Import learning** (`.t3learn`, optional settings; merge or replace; docs/03 §9.5); **Forget everything** |
 | Appearance | theme; font family & size (with preview of the popup); footer hints; dialect badge |

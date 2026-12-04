@@ -276,7 +276,7 @@ function renderPresets() {
     const card = el("label", { className: `preset${on ? " on" : ""}` },
       el("span", { className: "preset__text" },
         el("b", { className: "preset__name", textContent: p.name_ar }),
-        el("small", { textContent: p.about_ar }),
+        el("small", { textContent: p.about_ar, lang: "ar" }),
         el("small", { textContent: p.about_en, lang: "en" }),
         examples),
       input);
@@ -321,7 +321,7 @@ function renderIdeas() {
     const b = el("button", { className: "idea", type: "button" },
       el("span", { className: "idea__pair" },
         el("code", { textContent: idea.latin, lang: "en" }), " ← ", el("b", { textContent: idea.arabic, lang: "ar" })),
-      el("small", { textContent: idea.ar }),
+      el("small", { textContent: idea.ar, lang: "ar" }),
       el("small", { textContent: idea.en, lang: "en" }));
     b.addEventListener("click", () => {
       setScKind(idea.kind);

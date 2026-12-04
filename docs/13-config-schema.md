@@ -31,7 +31,7 @@ back to defaults with one error-log line. The canonical defaults file is `config
 | `tanween_style` | string | `"on_alif"` | `on_alif`, `before_alif`, `off` |
 | `hamza` | string | `"standard"` | `standard`, `relaxed` |
 | `vowel_harakat` | string | `"light"` | `light`, `full` |
-| `arabic_punctuation` | bool | `true` | `، ؛ ؟` |
+| `arabic_punctuation` | bool | `true` | ⁧`، ؛ ؟`⁩ |
 | `numerals` | string | `"western"` | `western`, `eastern` |
 | **[learning]** | | | |
 | `enabled` | bool | `true` | |
@@ -45,7 +45,7 @@ back to defaults with one error-log line. The canonical defaults file is `config
 | `font_size` | int | 18 | DIPs, 14–28 |
 | `footer_hints` | string | `"auto"` | `auto`, `always`, `never` |
 | `show_dialect_badge` | bool | `true` | |
-| `tray_icon` | bool | `true` | the ع / A mode icon in Windows' input indicator, with its quick-settings menu (docs/02 §10, docs/05 §6); "Hide this icon" in that menu sets it to `false` |
+| `tray_icon` | bool | `true` | the ⁧ع⁩ / A mode icon in Windows' input indicator, with its quick-settings menu (docs/02 §10, docs/05 §6); "Hide this icon" in that menu sets it to `false` |
 | `switch_icon` | bool | `true` | the companion's always-visible Type3arabi icon in the notification area: one click switches the app you were in to Type3arabi and back (docs/02 §11.1, docs/05 §6.2); "Hide this icon" in its menu sets it to `false` |
 | **[apps]** | | | |
 | `excluded` | array of string | `[]` | exe names where the TIP stays passive |

@@ -2,7 +2,7 @@
 
 | Term | Meaning |
 |---|---|
-| Arabizi / Franco / chat alphabet | Arabic written with Latin letters and digits standing for Arabic sounds (`3`=ع‎, `7`=ح‎, `2`=ء‎/ق‎, `5`=خ‎, `9`=ص‎ or ق‎, `6`=ط‎, `8`=ق‎/غ‎/ه‎). |
+| Arabizi / Franco / chat alphabet | Arabic written with Latin letters and digits standing for Arabic sounds (`3`=⁧ع⁩‎, `7`=⁧ح⁩‎, `2`=⁧ء⁩‎/⁧ق⁩‎, `5`=⁧خ⁩‎, `9`=⁧ص⁩‎ or ⁧ق⁩‎, `6`=⁧ط⁩‎, `8`=⁧ق⁩‎/⁧غ⁩‎/⁧ه⁩‎). |
 | Base form | Arabic word with all diacritics removed; used for matching and evaluation. |
 | Candidate | One option in the popup. Kinds: Word, Completion, Oov, Phrase, Number, Custom, RawLatin. |
 | Channel / transliteration model (TM) | Probabilities of Arabic chunks given Latin chunks, learned by EM. |
@@ -12,7 +12,7 @@
 | Dialect group | MSA, LEV (Levantine), EGY (Egyptian/Sudanese), GLF (Gulf/Yemeni/Najdi), IRQ (Iraqi), MAG (Maghrebi). |
 | Dialect posterior π | Running estimate of which dialect the user writes, updated after each commit. |
 | Display form | The candidate text after display transforms (sacred-name marks, tanween, hamza style). |
-| Emphatic capitals | Maghrebi convention where `T S D Z H` mean ط ص ض ظ ح. |
+| Emphatic capitals | Maghrebi convention where `T S D Z H` mean ⁧ط ص ض ظ ح⁩. |
 | Gemination | A doubled consonant (`bb`) that maps to one Arabic letter with shadda. |
 | Golden set | Our own native-speaker Arabizi↔Arabic data (CC0), the primary benchmark. |
 | Harakat / tashkeel / tashkil | Arabic diacritics: fatha َ, damma ُ, kasra ِ, sukun ْ, shadda ّ, tanween ً ٌ ٍ, dagger alif ٰ. |

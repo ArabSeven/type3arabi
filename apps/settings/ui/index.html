@@ -14,7 +14,7 @@
     <button data-page="style">التشكيل<small>Diacritics</small></button>
     <button data-page="learning">التعلّم والخصوصية<small>Learning &amp; privacy</small></button>
     <button data-page="about">حول<small>About</small></button>
-    <p class="nav__foot"><i></i>يعمل دون إنترنت · Works offline</p>
+    <p class="nav__foot"><i></i>يعمل دون إنترنت · <bdi>Works offline</bdi></p>
   </nav>
 
   <main>
@@ -41,19 +41,19 @@
       <div class="row">
         <label>تبديل عربي ⇄ لاتيني<small>Arabic ⇄ Latin typing toggle</small></label>
         <select data-key="mode_toggle">
-          <option value="Ctrl+Space">Ctrl+Space</option>
-          <option value="Shift+Space">Shift+Space</option>
-          <option value="Ctrl+Shift+Space">Ctrl+Shift+Space</option>
-          <option value="ShiftTap">Shift (نقرة واحدة / tap)</option>
-          <option value="none">بلا / none</option>
+          <option value="Ctrl+Space">⁦Ctrl+Space⁩</option>
+          <option value="Shift+Space">⁦Shift+Space⁩</option>
+          <option value="Ctrl+Shift+Space">⁦Ctrl+Shift+Space⁩</option>
+          <option value="ShiftTap">⁦Shift⁩ (نقرة واحدة / ⁦tap⁩)</option>
+          <option value="none">بلا / ⁦none⁩</option>
         </select>
       </div>
       <div class="row">
-        <label>إظهار أيقونة ع / A في شريط المهام<small>Show the ع / A mode icon in the taskbar (click: switch, right-click: quick settings)</small></label>
+        <label>إظهار أيقونة ع / <bdi>A</bdi> في شريط المهام<small>Show the <bdi>ع</bdi> / A mode icon in the taskbar (click: switch, right-click: quick settings)</small></label>
         <input type="checkbox" data-key="tray_icon">
       </div>
       <div class="row">
-        <label>أيقونة «اكتب عربي» الدائمة في منطقة الإشعارات<small>Always show the Type3arabi icon in the notification area: one click switches to it from any keyboard</small><small>ويندوز يضعها خلف السهم ^: <a href="#" data-goto="icon">إبقاؤها ظاهرة دائماً…</a></small><small lang="en">Windows puts it behind the ^ arrow: <a href="#" data-goto="icon">keep it always visible…</a></small></label>
+        <label>أيقونة «اكتب عربي» الدائمة في منطقة الإشعارات<small>Always show the Type3arabi icon in the notification area: one click switches to it from any keyboard</small><small lang="ar">ويندوز يضعها خلف السهم ^: <a href="#" data-goto="icon">إبقاؤها ظاهرة دائماً…</a></small><small lang="en">Windows puts it behind the ^ arrow: <a href="#" data-goto="icon">keep it always visible…</a></small></label>
         <input type="checkbox" data-key="switch_icon">
       </div>
       <div class="row">
@@ -88,7 +88,7 @@
     <section id="typing" class="page">
       <h1>الكتابة <small>Typing</small></h1>
       <div class="row"><label>المعاينة داخل النص<small>Inline preview</small></label>
-        <select data-key="inline_preview"><option value="arabic">عربي / Arabic</option><option value="latin">لاتيني / Latin</option></select></div>
+        <select data-key="inline_preview"><option value="arabic">عربي / ⁦Arabic⁩</option><option value="latin">لاتيني / ⁦Latin⁩</option></select></div>
       <div class="row"><label>عدد الاقتراحات في الصفحة<small>Candidates per page</small></label>
         <input type="number" min="5" max="9" data-key="candidates_per_page"></div>
       <div class="row"><label>اقتراح إكمال الكلمات<small>Predictive completions</small></label><input type="checkbox" data-key="predictive_completions"></div>
@@ -99,10 +99,10 @@
         <select data-key="numerals"><option value="western">0123</option><option value="eastern">٠١٢٣</option></select></div>
       <div class="row"><label>اللهجة<small>Dialect (auto learns from what you type)</small></label>
         <select data-key="dialect_profile">
-          <option value="auto">تلقائي / Auto</option><option value="LEV">شامي / Levantine</option>
-          <option value="EGY">مصري / Egyptian</option><option value="GLF">خليجي / Gulf</option>
-          <option value="IRQ">عراقي / Iraqi</option><option value="MAG">مغربي / Maghrebi</option>
-          <option value="MSA">فصحى / MSA</option>
+          <option value="auto">تلقائي / ⁦Auto⁩</option><option value="LEV">شامي / ⁦Levantine⁩</option>
+          <option value="EGY">مصري / ⁦Egyptian⁩</option><option value="GLF">خليجي / ⁦Gulf⁩</option>
+          <option value="IRQ">عراقي / ⁦Iraqi⁩</option><option value="MAG">مغربي / ⁦Maghrebi⁩</option>
+          <option value="MSA">فصحى / ⁦MSA⁩</option>
         </select></div>
       <div class="row"><label>إظهار اسم اللهجة في القائمة<small>Show the dialect badge</small></label><input type="checkbox" data-key="show_dialect_badge"></div>
     </section>
@@ -146,9 +146,9 @@
         </select></div>
       <div class="row"><label>تنوين الفتح التلقائي (شكراً، جداً)<small>Automatic tanween</small></label><input type="checkbox" data-key="adverbial_tanween"></div>
       <div class="row"><label>الهمزات<small>Hamza</small></label>
-        <select data-key="hamza"><option value="standard">قياسية (أكتب) / standard</option><option value="relaxed">مخففة (اكتب) / relaxed</option></select></div>
+        <select data-key="hamza"><option value="standard">قياسية (أكتب) / ⁦standard⁩</option><option value="relaxed">مخففة (اكتب) / ⁦relaxed⁩</option></select></div>
       <div class="row"><label>حركات من كتابتك<small>Harakat from your vowels</small></label>
-        <select data-key="vowel_harakat"><option value="light">خفيفة / light</option><option value="full">كاملة / full</option></select></div>
+        <select data-key="vowel_harakat"><option value="light">خفيفة / ⁦light⁩</option><option value="full">كاملة / ⁦full⁩</option></select></div>
     </section>
 
     <!-- Learning -->
@@ -159,21 +159,21 @@
       <div class="row"><label>تقديم آخر اختيار أولاً<small>Put your last choice first</small></label><input type="checkbox" data-key="sticky_last_choice"></div>
       <div class="row"><label>استخدام الكلمات السابقة لتحسين الاقتراح<small>Use the words before the cursor for context (never stored)</small></label><input type="checkbox" data-key="use_surrounding_text"></div>
       <div class="row"><label>إزالة لوحات المفاتيح التي لم تخترها<small>Remove keyboards you did not choose (checks every 5 minutes)</small></label><input type="checkbox" data-key="remove_stray_keyboards"></div>
-      <p class="hint"><span>قد يعيد Windows لوحة «العربية (101)» إلى قائمة <bdi>Win+Space</bdi> دون أن تختارها، غالباً بعد إعادة التشغيل. لذلك يفحص «اكتب عربي» القائمة كل 5 دقائق ويزيل لوحات المفاتيح العربية غير الموجودة في إعداداتك. لا يغيّر أي إعداد، ولا يزيل أبداً لوحة أضفتها بنفسك. إذا أوقفت هذا الخيار فلن يفحص إلا في الدقائق الأولى بعد تسجيل الدخول، وقد تبقى «العربية (101)» في القائمة إن ظهرت لاحقاً.</span><span lang="en">Windows sometimes puts an “Arabic (101)” keyboard back in the Win+Space list although you never chose it, usually after a restart. So every 5 minutes Type3arabi checks the list and removes Arabic keyboards that are not in your settings. It changes no setting and never removes a keyboard you added yourself. If you turn this off, it checks only in the first minutes after you sign in, and an Arabic (101) that appears later can stay in the list.</span></p>
+      <p class="hint"><span>قد يعيد <bdi>Windows</bdi> لوحة «العربية (101)» إلى قائمة <bdi>Win+Space</bdi> دون أن تختارها، غالباً بعد إعادة التشغيل. لذلك يفحص «اكتب عربي» القائمة كل 5 دقائق ويزيل لوحات المفاتيح العربية غير الموجودة في إعداداتك. لا يغيّر أي إعداد، ولا يزيل أبداً لوحة أضفتها بنفسك. إذا أوقفت هذا الخيار فلن يفحص إلا في الدقائق الأولى بعد تسجيل الدخول، وقد تبقى «العربية (101)» في القائمة إن ظهرت لاحقاً.</span><span lang="en">Windows sometimes puts an “Arabic (101)” keyboard back in the Win+Space list although you never chose it, usually after a restart. So every 5 minutes Type3arabi checks the list and removes Arabic keyboards that are not in your settings. It changes no setting and never removes a keyboard you added yourself. If you turn this off, it checks only in the first minutes after you sign in, and an Arabic (101) that appears later can stay in the list.</span></p>
       <h2 class="sub">نقل التعلّم إلى جهاز آخر <small>Move your learning to another PC</small></h2>
-      <div class="row"><label>تصدير ما تعلّمه «اكتب عربي» إلى ملف<small>Export what Type3arabi learned to a file (saved in Downloads)</small></label><button id="export">تصدير / Export</button></div>
+      <div class="row"><label>تصدير ما تعلّمه «اكتب عربي» إلى ملف<small>Export what Type3arabi learned to a file (saved in Downloads)</small></label><button id="export">تصدير / <bdi>Export</bdi></button></div>
       <div class="row"><label class="check"><input type="checkbox" id="export-settings" checked> مع إعداداتي واختصاراتي<small>Include my settings and shortcuts</small></label></div>
-      <div class="row"><label>استيراد ملف تعلّم (<code>.t3learn</code>)<small>Import a learning file from another PC or account</small></label><button id="import" class="secondary">استيراد / Import…</button><input type="file" id="import-file" accept=".t3learn" hidden></div>
+      <div class="row"><label>استيراد ملف تعلّم (<code>.t3learn</code>)<small>Import a learning file from another PC or account</small></label><button id="import" class="secondary">استيراد / <bdi>Import</bdi>…</button><input type="file" id="import-file" accept=".t3learn" hidden></div>
       <div id="import-panel" class="panel" hidden>
         <p id="import-summary"></p>
         <label class="check"><input type="radio" name="import-mode" value="merge" checked> دمج مع ما تعلّمه هذا الجهاز<small>Merge with what this PC learned</small></label>
         <label class="check"><input type="radio" name="import-mode" value="replace"> استبدال ما تعلّمه هذا الجهاز<small>Replace what this PC learned</small></label>
         <label class="check" id="import-settings-row"><input type="checkbox" id="import-settings"> استعادة الإعدادات والاختصارات من الملف<small>Also restore the settings and shortcuts in the file</small></label>
-        <div class="panel__btns"><button id="import-go">استيراد / Import</button><button id="import-cancel" class="secondary">إلغاء / Cancel</button></div>
+        <div class="panel__btns"><button id="import-go">استيراد / <bdi>Import</bdi></button><button id="import-cancel" class="secondary">إلغاء / <bdi>Cancel</bdi></button></div>
       </div>
       <h2 class="sub">سجل النقل <small>Transfer history</small></h2>
       <div class="history" id="history" role="list" aria-label="Transfer history"></div>
-      <div class="row danger"><label>نسيان كل ما تعلّمه «اكتب عربي»<small>Forget everything Type3arabi learned</small></label><button id="wipe">نسيان الكل / Forget</button></div>
+      <div class="row danger"><label>نسيان كل ما تعلّمه «اكتب عربي»<small>Forget everything Type3arabi learned</small></label><button id="wipe">نسيان الكل / <bdi>Forget</bdi></button></div>
     </section>
 
     <!-- About -->
@@ -194,8 +194,8 @@
 
     <footer>
       <span id="status"></span>
-      <button id="reset" class="secondary">الافتراضي / Defaults</button>
-      <button id="save">حفظ / Save</button>
+      <button id="reset" class="secondary">الافتراضي / <bdi>Defaults</bdi></button>
+      <button id="save">حفظ / <bdi>Save</bdi></button>
     </footer>
   </main>
   <script src="app.js"></script>

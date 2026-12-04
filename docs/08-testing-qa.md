@@ -15,10 +15,10 @@
 
 ## 2. Invariant tests that must exist from M3
 1. Output strings contain no tatweel, presentation forms, bidi controls; marks only in the order of `docs/03 §10.1`.
-2. `اللّه` styling applies only to the SACRED set (negative tests: كله، له، الله؟ with punctuation stripped, ظله).
+2. ⁧`اللّه`⁩ styling applies only to the SACRED set (negative tests: ⁧كله، له، الله؟⁩ with punctuation stripped, ⁧ظله⁩).
 3. Raw Latin candidate equals the raw buffer byte-for-byte (including case).
 4. Digits-only tokens yield a number candidate at rank 1.
-5. Article joining: `el` + Space + `yom` + Space ⇒ `اليوم ` (no space between ال and يوم).
+5. Article joining: `el` + Space + `yom` + Space ⇒ ⁧`اليوم `⁩ (no space between ⁧ال⁩ and ⁧يوم⁩).
 6. Sticky choice: choose rank 3 for `L`, retype `L` ⇒ it is rank 1.
 7. Re-edit: commit then Backspace×2 restores the Latin buffer with the previous choice highlighted.
 

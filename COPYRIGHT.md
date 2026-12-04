@@ -1,6 +1,6 @@
 # Copyright and licensing
 
-**Type3arabi («اكتب عربي») — Copyright © 2026 [Hassan Obaida](https://linktr.ee/hassanobaida)**
+**Type3arabi («⁧اكتب عربي⁩») — Copyright © 2026 [Hassan Obaida](https://linktr.ee/hassanobaida)**
 
 Type3arabi is made of two separately licensed works.
 
@@ -21,7 +21,7 @@ from the sources in `DATASETS.md` with the tools in this repository ([`docs/04-d
 
 ## Name and logo
 
-"Type3arabi", «اكتب عربي» and the t3 logo identify this project. Neither license grants permission to use them
+"Type3arabi", «⁧اكتب عربي⁩» and the t3 logo identify this project. Neither license grants permission to use them
 (see section 6 of the Apache License); please give forks their own name and logo.
 
 ## Third-party components

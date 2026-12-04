@@ -13,13 +13,13 @@
 as a real Windows keyboard under the Arabic language (one entry: **Arabic · Type3arabi**), works in every app
 (Word, Chrome, WhatsApp Desktop, Teams, Notepad, Start search…), shows a Yamli/Maren-style RTL candidate
 popup with the most likely Arabic word pre-selected, understands dialects (Levantine, Egyptian, Gulf,
-Iraqi, Maghrebi, MSA), applies critical diacritics automatically (e.g. **اللّه**, **شكراً**), and lets the
+Iraqi, Maghrebi, MSA), applies critical diacritics automatically (e.g. **⁧اللّه⁩**, **⁧شكراً⁩**), and lets the
 user add any diacritic to any letter from inside the same popup. It is 100% offline, private,
 and idle-cost-free. It is **free and open source**: code under **Apache-2.0**, the trained model
 (`type3arabi.dat`) under **CC BY-NC-SA 4.0**, distributed only through GitHub Releases and the Microsoft Store
 (ADR-0010).
-**Brand names** (Owner, 2026-09-24): English **Type3arabi**, Arabic **اكتب عربي** — wherever the app, installer,
-docs or website show an Arabic name. In running Arabic text write it as «اكتب عربي». The keyboard entry in the
+**Brand names** (Owner, 2026-09-24): English **Type3arabi**, Arabic **⁧اكتب عربي⁩** — wherever the app, installer,
+docs or website show an Arabic name. In running Arabic text write it as «⁧اكتب عربي⁩». The keyboard entry in the
 Windows switcher stays "Arabic · Type3arabi".
 
 ## 1. Owner, roles, and how decisions work
@@ -226,6 +226,7 @@ cargo run -p t3a-cli -- bench                   # per-keystroke latency percenti
 cargo run -p t3a-cli -- build-data --out target/type3arabi.dat   # (M2+) compile pipeline outputs
 cargo deny check
 cd tools/pipeline && uv run pytest && uv run t3ap sources        # pipeline tests + dataset registry
+cd tools/pipeline && uv run t3ap bidi           # BiDi-format mixed Arabic/English docs + release notes (CLAUDE.md)
 # Local note: if rustup cannot download the pinned toolchain, RUSTUP_TOOLCHAIN=stable uses your installed one.
 # Windows only:
 cargo run --release -p t3a-tip --example tsf_harness --target x86_64-pc-windows-msvc   # TIP in a real TSF host, no install
@@ -238,7 +239,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\dev-uninstall.ps1   # remove 
 
 ## 8. Glossary (minimum)
 
-- **Arabizi** — Arabic written with Latin letters + digits (`3`=ع‎, `7`=ح‎, `2`=ء‎/ق‎, `5`=خ‎, `9`=ص‎/ق‎ …).
+- **Arabizi** — Arabic written with Latin letters + digits (`3`=⁧ع⁩‎, `7`=⁧ح⁩‎, `2`=⁧ء⁩‎/⁧ق⁩‎, `5`=⁧خ⁩‎, `9`=⁧ص⁩‎/⁧ق⁩‎ …).
 - **TIP** — TSF Text Input Processor: the COM DLL Windows loads into apps to provide an input method.
 - **Composition** — the underlined, not-yet-committed text inside the app while the user types a word.
 - **Candidate** — one Arabic option in the popup; **default candidate** = row 1, committed by Space.

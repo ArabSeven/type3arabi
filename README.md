@@ -6,7 +6,7 @@
 </picture>
 
 ### Type Arabic the way you already text.
-### اكتب بالعربيزي، واقرأها بالعربية.
+### ⁧اكتب بالعربيزي، واقرأها بالعربية.⁩
 
 A free, open-source Arabic keyboard for Windows 10 and 11: write Arabizi, also called Franco-Arabic<br>
 (`mar7aba`, `3ala`, `2albi`), in any app, and Type3arabi turns it into the Arabic you meant,<br>
@@ -40,7 +40,7 @@ as Microsoft Maren did.
 
 ## What it is
 
-Type3arabi (Arabic name «اكتب عربي») adds **Arabic · Type3arabi** to your Windows languages. Switch to it
+Type3arabi (Arabic name «⁧اكتب عربي⁩») adds **Arabic · Type3arabi** to your Windows languages. Switch to it
 with <kbd>Win</kbd>+<kbd>Space</kbd> like any keyboard, then type Arabic in Latin letters and digits the way
 you already do in chats. A small list under the word shows the Arabic it could be, with the best match on top:
 press <kbd>Space</kbd> and keep typing.
@@ -49,8 +49,12 @@ It works in the Windows apps you type in (Word, Chrome, Edge, WhatsApp, Teams, O
 understands the major dialects without you picking one, and runs **100% offline**: nothing you type ever
 leaves your PC.
 
+<div dir="rtl">
+
 يُضاف «اكتب عربي» إلى لغات ويندوز كلوحة مفاتيح حقيقية. اكتب بالعربيزي كما تكتب في رسائلك، في أي برنامج،
 والكلمة الأنسب تظهر أولاً. يعمل دون إنترنت، مجاني ومفتوح المصدر.
+
+</div>
 
 ## Download
 
@@ -107,13 +111,13 @@ reinstall picks up where you left off), and confirms when Type3arabi is removed.
 |---|---|
 | **A real Windows keyboard** | One entry, *Arabic · Type3arabi*, in the Windows language list. Switch with <kbd>Win</kbd>+<kbd>Space</kbd> or your own global shortcut. Built on the Text Services Framework, like Microsoft's own input methods. |
 | **Steps aside by itself** | With a regular Arabic keyboard you keep switching back to English for a web address or a password. Type3arabi doesn't need that: in the browser's address bar it types plain Latin by itself, and password, PIN and number fields get plain Latin and teach it nothing. Username and other text boxes keep Arabic, since many sites accept Arabic names. Private/incognito windows never teach it anything. It works from what the app tells Windows about each field (input scopes), the way Microsoft's own keyboards do. |
-| **Type the way you text** | ‎`3` = ع‎, `7` = ح‎, `2` = ء‎, `5` = خ‎, `9` = ص‎/ق‎, `8` = ق‎/غ‎, `6` = ط‎ — plus doubled letters, `sh`, `kh`, `gh`, `th`, `dh`… Nothing new to learn. |
+| **Type the way you text** | ‎`3` = ⁧ع⁩‎, `7` = ⁧ح⁩‎, `2` = ⁧ء⁩‎, `5` = ⁧خ⁩‎, `9` = ⁧ص⁩‎/⁧ق⁩‎, `8` = ⁧ق⁩‎/⁧غ⁩‎, `6` = ⁧ط⁩‎ — plus doubled letters, `sh`, `kh`, `gh`, `th`, `dh`… Nothing new to learn. |
 | **Your word, already picked** | The most likely Arabic word is selected; <kbd>Space</kbd> inserts it. <kbd>↓</kbd>, the mouse wheel or a click picks another. |
 | **Dialects, automatically** | Levantine, Egyptian, Gulf, Iraqi, Maghrebi and Modern Standard Arabic. There is no dialect to choose: it adapts to yours within a few words, and follows you when you switch. |
-| **The small things, handled** | ‎«اللّه»‎ gets its shadda, «شكراً»‎ its tanween, and `, ; ?` become ،‎ ؛‎ ؟‎ automatically. |
+| **The small things, handled** | ‎«⁧اللّه⁩»‎ gets its shadda, «⁧شكراً⁩»‎ its tanween, and `, ; ?` become ،‎ ⁧؛⁩‎ ⁧؟⁩‎ automatically. |
 | **Diacritics, letter by letter** | <kbd>Tab</kbd> opens the tashkeel editor: any mark on any letter, several letters at once, or a ready-made vowelling. <kbd>Ctrl</kbd>+<kbd>Enter</kbd> turns the vowels you typed into harakat. |
 | **English stays English** | <kbd>Shift</kbd>+<kbd>Space</kbd> or <kbd>Esc</kbd> keeps a word in Latin letters, so you can mix both freely. |
-| **Learns your choices, lets you export them** | Pick a word once (`3am` → عام‎ instead of عم‎) and it comes first next time. Stored on your PC only; take everything it learned to another PC in one `.t3learn` file, or erase it. |
+| **Learns your choices, lets you export them** | Pick a word once (`3am` → ⁧عام⁩‎ instead of ⁧عم⁩‎) and it comes first next time. Stored on your PC only; take everything it learned to another PC in one `.t3learn` file, or erase it. |
 | **Change your mind** | <kbd>Backspace</kbd> right after a word reopens it with its list. |
 
 <details>
@@ -128,7 +132,7 @@ reinstall picks up where you left off), and confirms when Type3arabi is removed.
 | <kbd>↓</kbd> <kbd>↑</kbd>, mouse wheel | Highlight another word · <kbd>PgDn</kbd> <kbd>PgUp</kbd> for more pages |
 | click a row | Insert that word |
 | <kbd>Tab</kbd> | Open the tashkeel editor for the highlighted word |
-| <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Insert with harakat from the vowels you typed (`3allam` → عَلَّم) |
+| <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Insert with harakat from the vowels you typed (`3allam` → ⁧عَلَّم⁩) |
 | <kbd>Shift</kbd>+<kbd>Space</kbd> | Insert the Latin word as typed, and a space |
 | <kbd>Esc</kbd> | Insert exactly what you typed, in Latin letters |
 | <kbd>Backspace</kbd> right after a word | Reopen it with its list |
@@ -142,7 +146,7 @@ reinstall picks up where you left off), and confirms when Type3arabi is removed.
 | <kbd>←</kbd> <kbd>→</kbd> · <kbd>Shift</kbd>+<kbd>←</kbd> <kbd>→</kbd> · click, <kbd>Ctrl</kbd>/<kbd>Shift</kbd>+click | Move between letters · select several |
 | <kbd>a</kbd> <kbd>u</kbd> <kbd>i</kbd> <kbd>o</kbd> | Fatha · damma · kasra · sukun |
 | <kbd>w</kbd> · <kbd>A</kbd> <kbd>U</kbd> <kbd>I</kbd> · <kbd>^</kbd> | Shadda · tanween (fath, damm, kasr) · dagger alif |
-| <kbd>x</kbd> · «مسح الكل» | Clear the letter's marks · clear all |
+| <kbd>x</kbd> · «⁧مسح الكل⁩» | Clear the letter's marks · clear all |
 | <kbd>1</kbd>–<kbd>8</kbd>, <kbd>↑</kbd> <kbd>↓</kbd>, <kbd>Shift</kbd>+<kbd>Tab</kbd> | Ready-made vowellings (the one marked ✦ comes from how you typed the word) |
 | <kbd>Enter</kbd> · <kbd>Space</kbd> | Insert the vowelled word (· with a space) |
 | <kbd>Esc</kbd> or <kbd>Tab</kbd> | Back to the list |
@@ -153,7 +157,7 @@ The shortcuts in the first table can be changed in Settings.
 ## Settings
 
 Open **Type3arabi Settings** from the small ⚙ tab at the top of the suggestion list, the Start menu, the desktop
-shortcut, or the **ع / A** icon next to the language in the taskbar. Every change applies from the next
+shortcut, or the **⁧ع⁩ / A** icon next to the language in the taskbar. Every change applies from the next
 word, in every app — no restart.
 
 **The Type3arabi icon.** Don't know the shortcuts yet? The Type3arabi icon in the notification area is there
@@ -161,8 +165,8 @@ whatever keyboard you use: click it and the app you were in switches to Type3ara
 Windows puts new icons behind the **^** arrow — drag it onto the taskbar to keep it in sight. Right-click it for
 Typing shortcuts…, Settings…, or *Hide this icon*.
 
-**The ع / A icon.** While Type3arabi is your keyboard, the taskbar shows **ع** (typing Arabic) or **A** (Latin
-letters) next to the language. Click **ع** to go to your Windows Latin keyboard (English if you have it), so the
+**The ⁧ع⁩ / A icon.** While Type3arabi is your keyboard, the taskbar shows **⁧ع⁩** (typing Arabic) or **A** (Latin
+letters) next to the language. Click **⁧ع⁩** to go to your Windows Latin keyboard (English if you have it), so the
 direction and cursor switch too; click **A** to come back to Arabic. The mode is the same in every app.
 Right-click it for the everyday settings — dialect, typing, diacritics, learning — plus Typing shortcuts… and
 Settings…. Don't want it? *Hide this icon* in the same menu; turn it back on in Settings → Keyboard shortcuts.
@@ -176,11 +180,11 @@ Settings…. Don't want it? *Hide this icon* in the same menu; turn it back on i
 
 | Page | What you can change |
 |---|---|
-| **Keyboard shortcuts** · الاختصارات | Keep Latin, open the tashkeel editor, insert with harakat, the Arabic ⇄ Latin toggle, the ع / A taskbar icon, and the global switch-to-Type3arabi shortcut. Click a field and press the new keys. |
-| **Typing** · الكتابة | Arabic or Latin preview in the text, suggestions per page, word completions, joining «ال» with the next word, Backspace re-edit, Arabic punctuation, Western or Eastern digits, dialect (automatic by default) and the dialect badge. |
-| **Diacritics** · التشكيل | How the name of Allah is written (اللّه · اللَّه · اللّٰه · الله), automatic tanween, hamza spelling, and how much harakat <kbd>Ctrl</kbd>+<kbd>Enter</kbd> adds. |
-| **Learning & privacy** · التعلّم والخصوصية | Learning on/off, "last choice first", context from the words before the cursor (never stored), **export / import** what it learned (`.t3learn`, optionally with your settings) with a dated history, and **Forget everything**. |
-| **About** · حول | Version, file locations, licenses. |
+| **Keyboard shortcuts** · ⁧الاختصارات⁩ | Keep Latin, open the tashkeel editor, insert with harakat, the Arabic ⇄ Latin toggle, the ⁧ع⁩ / A taskbar icon, and the global switch-to-Type3arabi shortcut. Click a field and press the new keys. |
+| **Typing** · ⁧الكتابة⁩ | Arabic or Latin preview in the text, suggestions per page, word completions, joining «⁧ال⁩» with the next word, Backspace re-edit, Arabic punctuation, Western or Eastern digits, dialect (automatic by default) and the dialect badge. |
+| **Diacritics** · ⁧التشكيل⁩ | How the name of Allah is written (⁧اللّه⁩ · ⁧اللَّه⁩ · ⁧اللّٰه⁩ · ⁧الله⁩), automatic tanween, hamza spelling, and how much harakat <kbd>Ctrl</kbd>+<kbd>Enter</kbd> adds. |
+| **Learning & privacy** · ⁧التعلّم والخصوصية⁩ | Learning on/off, "last choice first", context from the words before the cursor (never stored), **export / import** what it learned (`.t3learn`, optionally with your settings) with a dated history, and **Forget everything**. |
+| **About** · ⁧حول⁩ | Version, file locations, licenses. |
 
 ## Privacy
 
@@ -211,9 +215,9 @@ turns Arabic written in Latin letters into Arabic letters. It runs on Windows on
 ## Good to know
 
 - **Extra words after yours in the Start menu's search.** The search box in Start completes what you type with its
-  own suggestions, so after «مرحباً»‎ it can show a whole sentence such as «مرحباً كيف حالك يا صديقي الغالي»‎. That text comes from Windows,
+  own suggestions, so after «⁧مرحباً⁩»‎ it can show a whole sentence such as «⁧مرحباً كيف حالك يا صديقي الغالي⁩»‎. That text comes from Windows,
   not from Type3arabi: Type3arabi only ever inserts the word you picked (and the space or punctuation you typed). To
-  see it for yourself, switch Type3arabi off, paste «مرحباً»‎ into Start's search box, and the same sentence appears.
+  see it for yourself, switch Type3arabi off, paste «⁧مرحباً⁩»‎ into Start's search box, and the same sentence appears.
 
 ## How it works
 
@@ -264,7 +268,7 @@ publishers and `t3a-cli build-data` compiles them ([`docs/04-data-pipeline.md`](
 
 The full statement of who owns what and which license covers it is in [`COPYRIGHT.md`](COPYRIGHT.md).
 The model is non-commercial because some of the datasets it learns from are. The code is fully open (Apache-2.0).
-The name, «اكتب عربي» and the logo identify this project and are not covered by either license. Fonts: Kufam and
+The name, «⁧اكتب عربي⁩» and the logo identify this project and are not covered by either license. Fonts: Kufam and
 Manrope (SIL OFL 1.1). Compiled dependencies: `THIRD-PARTY-LICENSES.html`, installed with the app.
 
 ## Support

@@ -50,8 +50,8 @@ spelling variants), so no spelling variant of a test item is trained on. `--excl
 ## 3. Arabic normalization (must match `t3a-engine::arabic::normalize_word` exactly — shared test vectors in `data/eval/normalization.tsv`)
 1. Unicode NFC first (input hygiene), then:
 2. Remove tatweel U+0640, ZWJ/ZWNJ, bidi controls, Quranic annotation marks U+06D6–U+06ED, U+0615–U+061A.
-3. Map: alef wasla ٱ U+0671 → ا; Farsi yeh ی U+06CC → ي; keheh ک U+06A9 → ك; Farsi ye final forms → ي; heh goal ہ → ه;
-   alef maksura stays ى; ta marbuta stays ة; hamza forms stay as is.
+3. Map: alef wasla ⁧ٱ⁩ U+0671 → ⁧ا⁩; Farsi yeh ⁧ی⁩ U+06CC → ⁧ي⁩; keheh ⁧ک⁩ U+06A9 → ⁧ك⁩; Farsi ye final forms → ⁧ي⁩; heh goal ⁧ہ⁩ → ⁧ه⁩;
+   alef maksura stays ⁧ى⁩; ta marbuta stays ⁧ة⁩; hamza forms stay as is.
 4. **Base form** = strip marks U+064B–U+0652, U+0670. **Marked form** = keep marks, reorder per `docs/03 §10.1`.
 5. Token = maximal run of Arabic letters (+ marks). Everything else is a separator. Drop tokens > 20 letters.
 6. Sentences with < 50% Arabic-letter characters are skipped (filters code/boilerplate).
@@ -99,12 +99,12 @@ mixture score. Record the per-group token counts in the manifest.
    regress (`kaman → كماً`), so it is **not used** in shipped models; see `docs/spikes/S6-nilechat-self-training.md`.
 5. Output `out/rules.tsv`: same columns as `data/seed/mappings.tsv` plus `count` and per-dialect lp.
 6. **As implemented (2026-09-23, `t3a-cli train-rules`)**: only equal-token-count sentence pairs are used (the
-   DP aligner is backlog); one-symbol tokens are skipped (Moroccan `o` = و would teach "initial o → و");
-   tokens containing symbols the engine cannot type (`$` for ش) are skipped; the pooled `*` distribution is
-   estimated from all dialects **except MAG** (its conventions — o = و, ch = ش, 9 = ق — get MAG rows) and a
+   DP aligner is backlog); one-symbol tokens are skipped (Moroccan `o` = ⁧و⁩ would teach "initial o → ⁧و⁩");
+   tokens containing symbols the engine cannot type (`$` for ⁧ش⁩) are skipped; the pooled `*` distribution is
+   estimated from all dialects **except MAG** (its conventions — o = ⁧و⁩, ch = ⁧ش⁩, 9 = ⁧ق⁩ — get MAG rows) and a
    dialect gets its own rows at ≥ 50 occurrences of a chunk; dialects without data keep the seed's
    dialect-specific rows. Discovered (non-seed) pairs need P ≥ 0.03. Tuning (§7) uses *lenient* matching
-   (hamza seat, final ة/ى folded) in oracle-dialect mode, so it never learns to drop hamza to match dialect
+   (hamza seat, final ⁧ة⁩/⁧ى⁩ folded) in oracle-dialect mode, so it never learns to drop hamza to match dialect
    gold spellings.
 
 ## 7. Tuning (stage 7)

@@ -67,21 +67,21 @@ To reinstall after code changes, run the same command again, then restart the ap
 
 | Type | Then | Expected |
 |---|---|---|
-| `mar7aba` | Space | While typing, the word appears **dotted-underlined** and a candidate list opens under it. Space inserts `مرحباً ` |
-| `shukran` | Space | `شكراً ` (tanween) |
-| `allah` | Space | `اللّه ` (shadda); `الله` is offered as row 2 |
-| `3arabi` | Enter | `عربي` with no newline; press Enter again for a newline |
-| `kifak` | `,` | `كيفك،` (Arabic comma) |
+| `mar7aba` | Space | While typing, the word appears **dotted-underlined** and a candidate list opens under it. Space inserts ⁧`مرحباً `⁩ |
+| `shukran` | Space | ⁧`شكراً `⁩ (tanween) |
+| `allah` | Space | ⁧`اللّه `⁩ (shadda); ⁧`الله`⁩ is offered as row 2 |
+| `3arabi` | Enter | ⁧`عربي`⁩ with no newline; press Enter again for a newline |
+| `kifak` | `,` | ⁧`كيفك،`⁩ (Arabic comma) |
 | `hello` | Esc | `hello` stays Latin. Next time you type `hello`, the Latin form is ranked first (the list learns) |
 | `mar7a` | ↓ ↓ then Space | Inserts the highlighted row |
 | `mar7aba` | Enter, then Backspace | The word turns back into an editable `mar7aba` composition with its candidate list |
-| `shukran` | Tab, `a`, Enter | Tashkeel editor; the first letter is highlighted; `a` puts a fatha on it → `شَكراً` |
+| `shukran` | Tab, `a`, Enter | Tashkeel editor; the first letter is highlighted; `a` puts a fatha on it → ⁧`شَكراً`⁩ |
 | `shukran` | Tab, Shift+← ←, `a` | Shift+arrows select several letters; one key marks them all |
-| (editor) | click a letter / Ctrl+click / drag | select one / add / a range; click a palette cell to apply it; **مسح الكل** clears all |
+| (editor) | click a letter / Ctrl+click / drag | select one / add / a range; click a palette cell to apply it; **⁧مسح الكل⁩** clears all |
 | `hello` | Shift+Space | `hello ` stays Latin (no scrolling to the Latin row) |
 | `mar7aba` | mouse wheel / click a row | wheel moves the highlight; a click inserts that row |
-| `oktob`, `ekhtibar` | Space | `أكتب`, `اختبار` |
-| `3allam` | Ctrl+Enter | Harakat from your vowels, e.g. `عَلَّم` |
+| `oktob`, `ekhtibar` | Space | ⁧`أكتب`, `اختبار`⁩ |
+| `3allam` | Ctrl+Enter | Harakat from your vowels, e.g. ⁧`عَلَّم`⁩ |
 | Ctrl+Space | | Toggles Arabic ↔ plain Latin typing |
 | While composing | ← / Ctrl+S / Home | Commits the word, then the key does its normal job |
 | `shukran` | Tab, then just keep typing `bas` | The vowelled word is inserted and `bas` starts a new word (nothing is swallowed) |
@@ -95,7 +95,7 @@ Please report: the app, what you typed, what you saw, and whether anything froze
 
 ## 2b. Settings
 Start menu → **Type3arabi Settings** (or `target\settings\release\type3arabi-settings.exe`). Every shortcut
-is on the **الاختصارات / Keyboard** page: click a field and press the new keys; **Esc** (or clicking elsewhere)
+is on the **⁧الاختصارات⁩ / Keyboard** page: click a field and press the new keys; **Esc** (or clicking elsewhere)
 cancels and keeps the old shortcut. A shortcut that would get in the way of typing (a bare letter, plain Space,
 Esc) or that is already used is refused with a reason, and the field keeps waiting for another try. Changes
 apply from the next word in every app. Diacritics style (Allah form, tanween, hamza), dialect and learning are
@@ -103,7 +103,7 @@ on the other pages. Windows' own keyboard options for Type3arabi (Settings → T
 region → Arabic → Language options → Type3arabi → Options, or the classic Text Services dialog → Properties)
 also open this app.
 
-**Moving to another PC**: Settings → التعلّم / Learning → **Export** saves a `.t3learn` file in Downloads (tick
+**Moving to another PC**: Settings → ⁧التعلّم⁩ / Learning → **Export** saves a `.t3learn` file in Downloads (tick
 "Include my settings" to take your shortcuts too). On the other PC: **Import…**, choose Merge or Replace, and
 optionally restore the settings. Apps already open use the imported words from the next word you type.
 

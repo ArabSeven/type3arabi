@@ -13,7 +13,31 @@ Remaining for M7 acceptance: an Owner-run install/upgrade/uninstall of the MSI (
 still needs the Owner's runs. **Next gate: the Owner's manual test of 1.0.0-rc.2.** Only after that: public
 repository, public unsigned release, SignPath inquiry, signing workflow, Microsoft Store (Owner, 2026-09-25).
 
-## Release 1.1.5 (2026-12-04) — release pipeline
+## BiDi formatting of docs and release notes (2026-12-04)
+Owner: apply Unicode BiDi formatting to all current and future release notes and documentation, as a permanent rule
+in CLAUDE.md (D84). `CLAUDE.md` (new; imports AGENTS.md) holds the rule. `t3ap bidi` (`tools/pipeline/src/t3ap/bidi.py`)
+formats every tracked `.md`/`.html` holding Arabic; `tests/test_bidi.py` (12 tests) includes
+`test_repository_docs_are_formatted`, so pipeline tests and CI fail on an unformatted document. Applied to 32 docs +
+the Settings window. Check: every changed file equals the committed text once the added controls, `<div dir="rtl">`,
+`<bdi>` and `lang="ar"` are removed, and no control sits inside a code span or URL (scratch script, 35 files, 0
+problems). GitHub render check (`gh api markdown`): `dir` is kept, `<bdi>`/`<bdo>` are stripped, isolates pass
+through; the release page sets no `dir="auto"`, hence `<div dir="rtl">` for Arabic paragraphs. Settings bug found on
+the way: CSS made every `<small>` left to right, also the three Arabic ones (the ^ hint, preset descriptions, idea
+cards); now `lang="ar"` + `small[lang="ar"] { direction: rtl }`. Browser-pane check against the stub backend:
+Keyboard, Typing shortcuts and Learning pages read in the right order, no console errors. Published release bodies
+v1.0.0–v1.1.5 (all equal to their files before) replaced with the formatted files.
+
+## Release 1.1.5 (2026-12-04) — published, unsigned
+**Published:** https://github.com/ArabSeven/type3arabi/releases/tag/v1.1.5 (latest), annotated tag `v1.1.5` on `8f45f7a`
+(CI run 47356225675 all 6 jobs green), built by `release.yml` run 47358158138 (signing skipped).
+`Type3arabi-1.1.5-x64.msi` = `Type3arabi-x64.msi`, 24,588,288 bytes, SHA-256
+`ce71f3f6e87e4b2373e5ca8dd954e6e90429c04acc100be69d6450a6f3b31fbc` (= SHA256SUMS.txt). Downloaded back:
+`validate-msi.ps1 … -ModelSha256 <lock>` all checks pass (ProductVersion 1.1.5 on the MSI and all four binaries, release
+model = lock). `releases/latest/download/Type3arabi-x64.msi` serves 24,588,288 bytes. Model asset:
+https://github.com/ArabSeven/type3arabi/releases/tag/model-2026120301 (not latest; downloaded back, SHA = lock).
+CI on the first push failed in `portable` only (Linux clippy: a `t3a-hotkey` test imported the Windows-only
+`icon_visibility` module); fixed in `8f45f7a` (test moved into that module), reproduced and checked locally with
+`cargo clippy --target x86_64-unknown-linux-gnu`.
 Owner 2026-12-04, after a restart on the clean dev install: "icon shows now and left-clicking swaps and handoffs
 properly. Please run a final regression test … once everything passes please follow the deployment pipeline for the
 release." Notes: `docs/releases/v1.1.5.md`. Version 1.1.5 (workspace, Settings, tauri.conf).
@@ -55,7 +79,7 @@ the list, but two "Type3arabi global hotkey companion" entries. Done (D82):
   `target\release` (dev runs) and Program Files. **Dev PC only**: a release installs one path (MSI `INSTALLFOLDER`,
   upgrades keep it) and 1.1.4's companion has no notification icon at all (`git grep Shell_NotifyIcon v1.1.4`: none).
 - FileDescription is now "Type3arabi" (was "Type3arabi global hotkey companion"; installed exe verified).
-- Menu item renamed "Keep icon always visible in taskbar…" / «إبقاء الأيقونة ظاهرة دائماً في شريط المهام…»; before
+- Menu item renamed "Keep icon always visible in taskbar…" / «⁧إبقاء الأيقونة ظاهرة دائماً في شريط المهام⁩…»; before
   opening `ms-settings:taskbar` it shows a notification from the icon with the steps (expand "Other system tray
   icons", switch Type3arabi on). The Settings link text says the same.
 - Gates: fmt; clippy hotkey x64 + i686; `cargo test --workspace` green (hotkey 7 incl. the steps text/length test).
@@ -64,11 +88,11 @@ the list, but two "Type3arabi global hotkey companion" entries. Done (D82):
 for the agent); the two dev-path entries stay until removed (Owner).
 
 ## Work 2026-12-04 (cont.): Owner test of the tray build — shortcuts, keeping the icon in sight
-Owner: the ع click hand-off works (ع gives way to ENG; our icon stays and switches back). Asked (1) can our icon stay
-next to the language indicator without breaking Windows' rules or ours, (2) `msk` (greetings preset) gave مسك.
-- **`msk`**: the engine and the TIP were right (`t3a-cli repl` with the preset: مساء الخير first; harness below).
+Owner: the ⁧ع⁩ click hand-off works (⁧ع⁩ gives way to ENG; our icon stays and switches back). Asked (1) can our icon stay
+next to the language indicator without breaking Windows' rules or ours, (2) `msk` (greetings preset) gave ⁧مسك⁩.
+- **`msk`**: the engine and the TIP were right (`t3a-cli repl` with the preset: ⁧مساء الخير⁩ first; harness below).
   `config.toml` on this PC was last written 2026-10-05 and has no `[shortcuts]`: the switches were never saved (the
-  Owner may not have pressed Save; السلام عليكم came from the engine's own phrases). Real Settings bug found on the
+  Owner may not have pressed Save; ⁧السلام عليكم⁩ came from the engine's own phrases). Real Settings bug found on the
   way (D81): a preset switch or a list change gave no unsaved sign, and the focus refresh compared the form with the
   object those edits had already changed, so returning to Settings (e.g. after testing in Notepad) reloaded
   config.toml and dropped them. Now: unsaved edits are tracked against what was loaded/saved, never replaced on
@@ -78,11 +102,11 @@ next to the language indicator without breaking Windows' rules or ours, (2) `msk
 - **Icon next to the clock** (D80): only the user can move a notification icon out of ^ (Microsoft notification-area
   guidance; research §4). We do not write `NotifyIconSettings\IsPromoted` (undocumented, against "the user has the
   final say") and do not nag. Added "Keep this icon on the taskbar…" to the icon's menu and a link under its switch in
-  Settings, both opening `ms-settings:taskbar` (Other system tray icons → Type3arabi). The ع / A indicator cannot
+  Settings, both opening `ms-settings:taskbar` (Other system tray icons → Type3arabi). The ⁧ع⁩ / A indicator cannot
   stay under English: Windows shows only the active keyboard's indicator.
 - Tests: `session::every_preset_word_leads` (every word of every word preset first, alone and with three own word
-  shortcuts and x=خ; letters compared without marks because allah_form adds its shadda). `tsf_harness` now loads the
-  greetings preset and own `mbrk=مبروك`: `msk`→مساء الخير, `w3s`→وعليكم السلام, `mbrk`→مبروك pass on **x64 and x86,
+  shortcuts and x=⁧خ⁩; letters compared without marks because allah_form adds its shadda). `tsf_harness` now loads the
+  greetings preset and own `mbrk=مبروك`: `msk`→⁧مساء الخير⁩, `w3s`→⁧وعليكم السلام⁩, `mbrk`→⁧مبروك⁩ pass on **x64 and x86,
   0 failed** (3 rounds each, real keys).
 - Gates: fmt; clippy workspace x64 + i686 `-D warnings`; `cargo test --workspace` (engine 84, hotkey 7, tip 27);
   Settings clippy + 9 tests. TIP DLL and model unchanged (no re-run of evals/imm32 needed: no TIP source change).
@@ -90,15 +114,15 @@ next to the language indicator without breaking Windows' rules or ours, (2) `msk
 shell); the Settings link inside WebView2 (`ms-settings:` through ShellExecute, same path as the existing links).
 
 ## Work 2026-12-04: tray follow-up (issue #1 re-read, Owner test of 1.1.5) — not released
-Owner, after trying the 1.1.5 dev install: a left click on ع showed A but Windows stayed Arabic (right-to-left, Arabic
+Owner, after trying the 1.1.5 dev install: a left click on ⁧ع⁩ showed A but Windows stayed Arabic (right-to-left, Arabic
 caret): Latin went through our own keyboard instead of the Windows Latin keyboard. And the icon only appears once
 Type3arabi is active, so someone who does not know the shortcut cannot find it — which was the point of issue #1. Also:
 re-check Oscar's feedback and the typing-shortcut overrides end to end; research how other IMEs use the tray (one
 subagent, `docs/research/tray-ime-practices-2026-12.md`), set our own standards (`docs/05 §6.1`). Done (D76–D79):
-- **Left click on ع = the Windows Latin keyboard** (`traymenu::left_click`, `latin_layout`): the TIP asks the focused
+- **Left click on ⁧ع⁩ = the Windows Latin keyboard** (`traymenu::left_click`, `latin_layout`): the TIP asks the focused
   app's window (`WM_INPUTLANGCHANGEREQUEST`) for English if installed, else the first non-Arabic keyboard; only with no
   Latin keyboard at all does it fall back to our own Latin letters. Click on A = back to Arabic. The menu has all three
-  ("Arabic ع", "Latin letters A · Ctrl+Space", "Latin keyboard (Windows) · Click"); the tooltip says what a click does.
+  ("Arabic ⁧ع⁩", "Latin letters A · Ctrl+Space", "Latin keyboard (Windows) · Click"); the tooltip says what a click does.
 - **One mode for every app** (`GUID_COMPARTMENT_MODE`, global compartment + `ITfCompartmentEventSink`): Ctrl+Space or the
   menu in one app changes the mode everywhere; `mode_scope = "per_app"` keeps the old behaviour.
 - **Always-visible Type3arabi icon** (`t3a-hotkey` `switch_icon.rs`, `[appearance] switch_icon`, default on, Settings
@@ -107,15 +131,15 @@ subagent, `docs/research/tray-ime-practices-2026-12.md`), set our own standards 
   Ctrl+Alt+A); right click = Switch / Typing shortcuts… / Settings… / Hide. New icons land in the overflow (^): Windows
   lets only the user pin them (Owner question O27).
 - **Oscar / typing shortcuts through the real key path**: the harnesses now type capitals with a real Shift and `'` as
-  VK_OEM_7 and load presets + own shortcuts: `7'abar`→خبر, `Sout`→صوت, `d'aif`→ضيف, `Talab`→طلب, `xaled`→خالد (x-sheen
-  preset), `ya5`→يا أخي (own word) in `tsf_harness`; `Sout`, `7'abar`, `d'aif` in `imm32_harness`. An apparent "capital
+  VK_OEM_7 and load presets + own shortcuts: `7'abar`→⁧خبر⁩, `Sout`→⁧صوت⁩, `d'aif`→⁧ضيف⁩, `Talab`→⁧طلب⁩, `xaled`→⁧خالد⁩ (x-sheen
+  preset), `ya5`→⁧يا أخي⁩ (own word) in `tsf_harness`; `Sout`, `7'abar`, `d'aif` in `imm32_harness`. An apparent "capital
   dropped" failure was the harness sending Shift-letters as Space, not the TIP.
 
 Evidence (`CARGO_TARGET_DIR=target/staging`; model `target/type3arabi-115.dat`):
 - Gates: `cargo fmt --check`; clippy workspace x64 + i686 (tip, ui, hotkey, paths) `-D warnings`; `cargo test
   --workspace` green (t3a-tip 27 incl. `left_click_hands_over_to_the_windows_latin_keyboard`, t3a-hotkey 7, engine 83);
   Settings clippy + 9 tests; `cargo deny check` both workspaces; pipeline pytest 11 passed.
-- `tsf_harness` x64 and x86: 0 failed (shared mode across two threads, menu 13 items, tooltip, "click on ع: keyboard
+- `tsf_harness` x64 and x86: 0 failed (shared mode across two threads, menu 13 items, tooltip, "click on ⁧ع⁩: keyboard
   0401 -> 0409", Oscar + shortcut scenarios). `imm32_harness` x64: 0 failed over 3 rounds.
 - Evals, identical to the 1.1.5 record (engine unchanged): held-out test all 52.5 / 79.6 (LEV 66.0 / 91.6, MAG 49.5 /
   77.0, EGY 70.2 / 83.0, MSA 60.0 / 85.0); dev 51.9 / 79.3; regressions 23/23; smoke 85.5 / 97.9; everyday 80.4 / 97.5.
@@ -124,9 +148,9 @@ Evidence (`CARGO_TARGET_DIR=target/staging`; model `target/type3arabi-115.dat`):
   Arabic · Type3arabi → English.
 Dev-installed 2026-12-04 15:34 (`dev-install.ps1` + release `t3a-hotkey.exe` and `Type3arabi Settings.exe` copied;
 SHA-256 of all five installed files = build). Installed companion: the icon is in the overflow (^) with the tooltip
-"Type3arabi: click to type Arabic, click again to switch back (Alt+Shift+D)"; Alt+Shift+D switched Notepad to ع.
+"Type3arabi: click to type Arabic, click again to switch back (Alt+Shift+D)"; Alt+Shift+D switched Notepad to ⁧ع⁩.
 **Open:** Character Map (charmap.exe) did not switch, neither by the hotkey nor by the icon (same toggle; backlog M7).
-**Not verified by the agent:** the right-click menu of the switch icon on the real taskbar; the ع click hand-off in a
+**Not verified by the agent:** the right-click menu of the switch icon on the real taskbar; the ⁧ع⁩ click hand-off in a
 real app with the installed DLL (harness only: the open Notepad still has the 1.1.5 DLL and unsaved tabs, so it was
 not restarted); WebView2 rendering of the new Settings switch.
 
@@ -136,7 +160,7 @@ script does not ship Settings, so `apps/settings` release exe copied over `Type3
 Owner (same day): implement a tray option after issue #1 (on by default, can be hidden from the tray itself, mode
 indicator, a decluttered menu of the main settings), rebuild the model now that Khanafer is CC BY 4.0, full regression
 check, then dev-install as the content of 1.1.5. Done (D74, D75; `9b66603`, `2ceb3e7`, `4b74f83` + this commit):
-- **Tray** (`9b66603`, `2ceb3e7`): ع / A in the taskbar's input indicator; click switches; right click: Arabic/Latin,
+- **Tray** (`9b66603`, `2ceb3e7`): ⁧ع⁩ / A in the taskbar's input indicator; click switches; right click: Arabic/Latin,
   Dialect ▸, Typing ▸, Diacritics ▸, Learning ▸, Typing shortcuts…, Settings…, Hide this icon. One language (Arabic and
   right to left when Windows is in Arabic). `[appearance] tray_icon` (default on); Settings → Keyboard shortcuts has the
   switch back. Screenshots: `docs/evidence/tray-menu-{en,ar}-2026-12-03.png`.
@@ -154,7 +178,7 @@ Evidence (`t3a-cli eval`; dev/test `--dialect oracle --lenient`; 1.1.4 = code `5
 | regressions (23) | 69.6 / 78.3 | 100 / 100 | 100 / 100 |
 | smoke (235) | 84.7 / 97.4 | 84.7 / 97.9 | **85.5 / 97.9** |
 | everyday (158) | 80.4 / 94.9 | 79.7 / 97.5 | **80.4 / 97.5** |
-Row level vs rc2: smoke and everyday lose no row; fixed `tayeb`/`tayyeb` → طيب, `masari` → مصاري. Held-out MAG −0.1
+Row level vs rc2: smoke and everyday lose no row; fixed `tayeb`/`tayyeb` → ⁧طيب⁩, `masari` → ⁧مصاري⁩. Held-out MAG −0.1
 (≈ 9 rows: new LEV words take lexicon places under the 600k cap). EGY/MSA unchanged. Bench p50 0.066 ms, p99 0.767 ms.
 So 1.1.4 → 1.1.5 is +2.1 top-1 / +0.7 hit@5 held-out, +0.9 top-1 LEV, +2.6 hit@5 everyday; the new data's own share is
 small (+0.4 LEV held-out, +0.8 smoke). A re-tune on the new model (dev objective 0.7170 → 0.7217) was **rejected**:
@@ -168,13 +192,13 @@ same COM calls), the Settings app's new switch in WebView2, any real-app test of
 **Owner:** upload `model-2026120301/type3arabi.dat` before a 1.1.5 release (O26); try the dev install (O25).
 
 ## Work 2026-12-03: user feedback (Oscar) — special letters, typing shortcuts, learning, Settings (not released)
-Feedback forwarded by the Owner: `D` (ض) and `7'` (خ) are on the chart but did not lead; can shortcuts be remapped? The
+Feedback forwarded by the Owner: `D` (⁧ض⁩) and `7'` (⁧خ⁩) are on the chart but did not lead; can shortcuts be remapped? The
 Owner also saw the last choice not always remembered. Done (D68–D72), all on `main`, **not released, not dev-installed**:
 - Engine specials (D68): `7'` `5` `d'` `D`/`Dhaif` `Sout` `Tayeb` `thalj` `su'al` `mas'oul` `ra'is` lead as typed; a
   stress test types every ≤ 3-symbol token over `adhtszkgy23679'DTSZH’` (and Backspace/retype) without a broken list.
 - Learning (D69): choices keep their marks and apostrophe keys; the store size limits were audited and are not the cause.
 - Seed floor (D70), data research merged (D73).
-- **Typing shortcuts** (D71): Settings → «اختصارات الكتابة / Typing shortcuts», overrides only: 11 presets, the user's own
+- **Typing shortcuts** (D71): Settings → «⁧اختصارات الكتابة⁩ / Typing shortcuts», overrides only: 11 presets, the user's own
   letter (`x=خ`) and word (`mbrk=مبروك`) shortcuts, ideas that fill the form. Settings scrollbar and page width (D72).
 
 Evidence (release model `target/type3arabi-rc2.dat`; `t3a-cli eval … --data target/type3arabi-rc2.dat`, dev/test with
@@ -185,12 +209,12 @@ Evidence (release model `target/type3arabi-rc2.dat`; `t3a-cli eval … --data ta
 | dev `*.dev.tsv` (11,250; tuning) | 49.9% / 78.5% | 51.9% / 79.4% |
 | `data/eval/regressions.tsv` (23, 12 new) | 69.6% / 78.3% | 100% / 100% |
 | `data/eval/smoke.tsv` (235) | 84.7% / 97.4% | 84.7% / 97.9% |
-| `data/eval/everyday.tsv` (158, new) | 80.4% / 94.9% | 79.7% / 97.5% (one row lost: `akhbarak` → إخبارك first, اخبارك #2; backlog) |
+| `data/eval/everyday.tsv` (158, new) | 80.4% / 94.9% | 79.7% / 97.5% (one row lost: `akhbarak` → ⁧إخبارك⁩ first, ⁧اخبارك⁩ #2; backlog) |
 Bench (`t3a-cli bench --data target/type3arabi-rc2.dat`): keystroke p50 0.065 ms, p99 0.730 ms; with every preset and
 5 user shortcuts (`T3A_CONFIG=<file> t3a-cli bench …`) p99 0.706 ms (budget p99 ≤ 3.0 ms).
-Preset examples on the trained model (`T3A_CONFIG` with one preset, `t3a-cli repl`), all top-1: xkoun → شكون, nxof →
-نشوف, xaled → خالد, gahwa → قهوة, galb → قلب, gedid → جديد, dhaif → ضيف, 4oo → شو, 8ali → غالي, 'arab → عرب,
-'aref → عارف, video → ڤيديو, pizza → پيزا; word shortcuts sbkh/SBKH → صباح الخير, ya5 → يا أخي.
+Preset examples on the trained model (`T3A_CONFIG` with one preset, `t3a-cli repl`), all top-1: xkoun → ⁧شكون⁩, nxof →
+⁧نشوف⁩, xaled → ⁧خالد⁩, gahwa → ⁧قهوة⁩, galb → ⁧قلب⁩, gedid → ⁧جديد⁩, dhaif → ⁧ضيف⁩, 4oo → ⁧شو⁩, 8ali → ⁧غالي⁩, 'arab → ⁧عرب⁩,
+'aref → ⁧عارف⁩, video → ⁧ڤيديو⁩, pizza → ⁧پيزا⁩; word shortcuts sbkh/SBKH → ⁧صباح الخير⁩, ya5 → ⁧يا أخي⁩.
 Gates: `cargo fmt --check`; clippy workspace + i686 (tip, ui, hotkey, paths) `-D warnings`; `cargo test --workspace` all
 green (engine 83); Settings fmt + clippy + 7 tests; `cargo deny check` both workspaces (Settings lockfile: patch updates
 for RUSTSEC-2026-0594/0592 and a yanked crate, D72); `tsf_harness` x64 and x86: 0 failed; pipeline pytest 11 passed.
@@ -392,10 +416,10 @@ Also unverified until an install: the TSF profile's new brand icon (`-IDI_BRAND`
 ## Owner review 2026-09-23 — six points, all implemented
 | # | Request | What was found / done | Evidence |
 |---|---|---|---|
-| 1 | `oktob` should default to أكتب | Lexicon had 963 words (fixture), so every word was spelled letter by letter. Real 600k-word lexicon; hamza-on-alef spelling variants now lead with the MSA-register spelling (Arabizi never encodes hamza) | `eval data/eval/regressions.tsv` 11/11; `search::tests::hamza_group_lead_is_msa_spelling` |
+| 1 | `oktob` should default to ⁧أكتب⁩ | Lexicon had 963 words (fixture), so every word was spelled letter by letter. Real 600k-word lexicon; hamza-on-alef spelling variants now lead with the MSA-register spelling (Arabizi never encodes hamza) | `eval data/eval/regressions.tsv` 11/11; `search::tests::hamza_group_lead_is_msa_spelling` |
 | 2 | `ekhtibar` missing entirely | Same root cause + two lattice bugs: words ended through *medial* rules (final letters scored wrongly) and λ_tm applied twice; no gemination in the lexicon lattice; char LM never implemented (placeholder table); engine ignored trained rules. All fixed; rules EM-trained on 48.8k real pairs | held-out test below; `ekhtibar → اختبار` #1 |
 | 3 | Palette: mark / Arabic name / key, stacked | Implemented; names wrap; keycaps | `cargo run -p t3a-ui --example popup_paint -- --out target/popup-shots` |
-| 4 | Show the edited letter; arrows; clear-all; multi-select | First letter selected on entry and highlighted; focused letter underlined; ←/→, Shift+←/→ extend; click/Ctrl/Shift/drag; "مسح الكل" button | `tashkeel::tests::*`, harness `shukran\t<clear-all>` / `<damma click>` |
+| 4 | Show the edited letter; arrows; clear-all; multi-select | First letter selected on entry and highlighted; focused letter underlined; ←/→, Shift+←/→ extend; click/Ctrl/Shift/drag; "⁧مسح الكل⁩" button | `tashkeel::tests::*`, harness `shukran\t<clear-all>` / `<damma click>` |
 | 5 | Shift+Space commits Latin; mouse wheel/click in popup | `keys.commit_latin` (default Shift+Space); popup accepts clicks/wheel without taking focus | harness: `hello<Shift+Space>`, click row 2, wheel down (x64 + x86, 3 rounds) |
 | 6 | All shortcuts editable; installer reboot prompt | `[keys]` config + Settings app (Keyboard page, key capture); MSI finish page "Restart now (recommended)" checked, else bilingual warning | `apps/settings` tests; `wix msi validate` clean; admin-extract layout |
 
@@ -420,7 +444,7 @@ talafha-jordanian, tarc (internal-only while Talafha/Khanafer are pending).
 | LEV (Talafha + Khanafer + ArabiziKit) | 1971 | 55.5% | 63.1% | 90.4% |
 | MAG (Elkababi) | 1740 | 52.2% | 54.0% | 73.9% |
 | all | 3778 | 54.1% | 59.0% | 82.7% |
-*lenient = hamza seat, final ة/ه and ى/ي folded (dialect gold spellings are inconsistent; `orth_fold`).
+*lenient = hamza seat, final ⁧ة⁩/⁧ه⁩ and ⁧ى⁩/⁧ي⁩ folded (dialect gold spellings are inconsistent; `orth_fold`).
 Session start (963-word fixture lexicon, same split family): LEV top-1 45% / hit@5 81%, MAG 38% / 66%.
 The old "Gate E2 86%" figure was measured on `data/eval/smoke.tsv`, whose answers `build-data` copied into
 the lexicon (R14 eval leakage — removed). Gate E2 targets (LEV/EGY ≥ 85% top-1) are **not met**; EGY has
@@ -514,7 +538,7 @@ and active". Gate E2 numbers were near-reproducible (86.0% vs 86.4% claimed; eva
 - [x] Implemented `TashkeelCmd`, `TashkeelAction`, `LetterSlot`, and `TashkeelEditor` in `crates/t3a-engine/src/tashkeel.rs`:
   - Visual RTL letter navigation (← logical next, → logical prev, Home/End first/last).
   - Mark palette application (`a, u, i, o, w, A, U, I, ^, x`), auto-advancing after vowel/tanween/sukun/clear, preserving focus on shadda and dagger alif.
-  - Quick picks (`1`–`8`, Tab / Shift+Tab, Up / Down) with `✦من كتابتك` badge for vowel-derived reading.
+  - Quick picks (`1`–`8`, Tab / Shift+Tab, Up / Down) with ⁧`✦من كتابتك`⁩ badge for vowel-derived reading.
   - Clear / back navigation: Backspace on bare letter reverts to candidate list (`ClearOrBack`).
 - [x] Mark-order invariant verified across all editor paths (`tashkeel::tests::property_random_editor_paths_preserve_mark_order`, 6,000 randomized command sequences assert `canonical_mark_order(&rendered) == rendered`).
 - [x] In-popup Tashkeel editor UI layout and GDI double-buffered rendering in `crates/t3a-ui/src/win/mod.rs` (380×158 DIPs, quick pick chip bar, large word display, 10-item mark palette, footer hints, mouse click hit testing).
@@ -523,9 +547,9 @@ and active". Gate E2 numbers were near-reproducible (86.0% vs 86.4% claimed; eva
   - `Action::Tashkeel(cmd)` applies commands, updating composition inline preview and popup via `sync_tashkeel_ui`.
   - `commit_candidate_internal` transparently commits vocalized text upon Space, Enter, or punctuation.
 - [x] Verified M5 acceptance criteria in unit tests and CLI explain (`m5_acceptance_three_words`):
-  - `3allam` → Ctrl+Enter → `عَلَّم` (`\u{0639}\u{064E}\u{0644}\u{0651}\u{064E}\u{0645}`)
-  - `allah` default → `اللّه` (`\u{0627}\u{0644}\u{0644}\u{0651}\u{0647}`)
-  - `shukran` default → `شكراً` (`\u{0634}\u{0643}\u{0631}\u{0627}\u{064B}`)
+  - `3allam` → Ctrl+Enter → ⁧`عَلَّم`⁩ (`\u{0639}\u{064E}\u{0644}\u{0651}\u{064E}\u{0645}`)
+  - `allah` default → ⁧`اللّه`⁩ (`\u{0627}\u{0644}\u{0644}\u{0651}\u{0647}`)
+  - `shukran` default → ⁧`شكراً`⁩ (`\u{0634}\u{0643}\u{0631}\u{0627}\u{064B}`)
 - [x] Latency and binary size budgets verified:
   - P1 keystroke latency: p50 = 0.015 ms, p99 = 0.345 ms (budget ≤ 0.8 ms / ≤ 3.0 ms).
   - Release DLL sizes: x86_64 = 640 KB, i686 = 532 KB (budget ≤ 3.0 MB).
@@ -543,8 +567,8 @@ and active". Gate E2 numbers were near-reproducible (86.0% vs 86.4% claimed; eva
   - Next/Prev candidate selection with wrapping and raw Latin row as permanent last option.
   - Page navigation (`NextPage` / `PrevPage`) with footer page indicators (`1/2 ▾`).
   - Inline preview per config (`"arabic"` vs `"latin"`).
-  - Dialect badge display via posterior argmax (`[ شامي ]`, `[ مصري ]`, etc.).
-  - Arabic punctuation mapping (`, ; ?` -> `، ؛ ؟`).
+  - Dialect badge display via posterior argmax (⁧`[ شامي ]`⁩, ⁧`[ مصري ]`⁩, etc.).
+  - Arabic punctuation mapping (`, ; ?` -> ⁧`، ؛ ؟`⁩).
   - Key reinjection via `SendInput` with `T3A_REINJECT_MAGIC`.
   - Re-edit anchor: Backspace undoes commit (first trailing space, then reopening Latin buffer and candidate list with previous choice highlighted).
   - Surrounding context tracking for context bigrams.
@@ -565,7 +589,7 @@ and active". Gate E2 numbers were near-reproducible (86.0% vs 86.4% claimed; eva
   2. Sacred styling: applies only to sacred set, negative tests pass (`sacred_negative_tests`, `allah_is_styled_and_plain_offered`).
   3. Raw Latin: byte-for-byte exact (`raw_latin_is_always_last_and_exact`).
   4. Numbers: rank 1 exclusive for digits (`numbers_first_and_exclusive`).
-  5. Article joining: `el` + space + `yom` -> `اليوم ` without trailing space (`article_joiner_has_no_trailing_space`).
+  5. Article joining: `el` + space + `yom` -> ⁧`اليوم `⁩ without trailing space (`article_joiner_has_no_trailing_space`).
   6. Sticky choice: previous selection moves to rank 1 (`sticky_choice_wins_next_time`).
   7. Re-edit: `Session::restore` restores Latin buffer and candidate list with previous choice (`reedit_restores_buffer_and_previous_choice`).
   8. Property fuzzing: `property_random_inputs_never_panic` tests arbitrary strings, asserts finite scores, bounded candidate lists, and raw Latin presence.
@@ -595,7 +619,7 @@ and active". Gate E2 numbers were near-reproducible (86.0% vs 86.4% claimed; eva
 - [x] Created `data/fixtures/mini/` fixture with authentic Arabic dialect texts (`msa.txt`, `lev.txt`, `egy.txt`, `glf.txt`, `irq.txt`, `mag.txt`).
 - [x] M2 Acceptance evidence:
   - Binary size: `target/type3arabi.dat` is 69,320 bytes (0.07 MB), well within the 60 MB budget.
-  - `t3a-cli inspect حبيبي` and `t3a-cli inspect الله`: demonstrates lp×6, flags (including `SACRED`), vocalizations (`اللّه`, `حَبِيبِي`), and bigram successors (`-> الخير`, `-> انت`, `-> يا`).
+  - `t3a-cli inspect حبيبي` and `t3a-cli inspect الله`: demonstrates lp×6, flags (including `SACRED`), vocalizations (⁧`اللّه`⁩, ⁧`حَبِيبِي`⁩), and bigram successors (⁧`-> الخير`⁩, ⁧`-> انت`⁩, ⁧`-> يا`⁩).
   - Normalization vectors match 100% across Python (`pytest tests/test_arabic.py`) and Rust (`cargo test -p t3a-engine`).
   - Fuzzing: extensive fuzz tests (`fuzz_dataview_extensive`) running all truncations, 10,000 random bit corruptions across headers and sections, and 1,000 random buffers with zero panics.
 
@@ -669,7 +693,7 @@ and active". Gate E2 numbers were near-reproducible (86.0% vs 86.4% claimed; eva
 |---|---|---|
 | O2 | Code signing (also needed for the Store's MSI submission): apply to SignPath Foundation (free for OSS) or Certum Open Source Code Signing first (docs/07 §4 option 0) | Dev builds use a self-signed test cert |
 | O5 | Recruit golden-set typists: ≥ 3 per dialect group (docs/04 §8) | M2 starts with LEV (Owner's own dialect) |
-| O6 | Default Allah form: `shadda` (اللّه) vs `shadda_fatha` (اللَّه) vs `shadda_dagger` (اللّٰه) vs plain | `shadda` |
+| O6 | Default Allah form: `shadda` (⁧اللّه⁩) vs `shadda_fatha` (⁧اللَّه⁩) vs `shadda_dagger` (⁧اللّٰه⁩) vs plain | `shadda` |
 | O7 | Default global activation hotkey (Ctrl+Alt+A) and in-IME toggle (Ctrl+Space) OK? | as stated |
 | O8 | Native-speaker review of `data/eval/smoke.tsv` and `data/seed/phrases.tsv` | pending (M2 task) |
 | O9 | Answers from the two provisional sources (Talafha et al.: email 2026-09-24; Khanafer: HF discussion #2, 2026-09-25). **Khanafer answered: CC BY 4.0 (verified 2026-12-03, now `approved`)**; Talafha still open | Used under ADR-0011; on a decline: `blocked`, rebuild with `--exclude-provisional`, new release |
@@ -684,6 +708,10 @@ and active". Gate E2 numbers were near-reproducible (86.0% vs 86.4% claimed; eva
 | O18 | Contact channel: the site lists GitHub issues + Linktree; add a public email address? | No email published |
 
 ## Agent decisions (one line each: what, why)
+- D84: BiDi in Markdown = Unicode isolates + `<div dir="rtl">` (GitHub strips `<bdi>`, keeps `dir`); paragraph
+  direction = first strong letter unless the other script has twice as many letters and 10 more; table cells
+  default to LTR (GitHub lays tables out LTR); code spans count as LTR unless pure Arabic. HTML: `<bdi>`, isolates
+  inside `<option>`.
 - D83: Icon visibility guidance lives in our own Settings page with a read-only live check, not in a notification
   (Do Not Disturb hides it) and never inside Windows Settings (R5). The dev install removes its own leftovers.
 - D82: The companion's FileDescription is the product name ("Type3arabi"): Windows shows it in Other system tray
@@ -700,7 +728,7 @@ and active". Gate E2 numbers were near-reproducible (86.0% vs 86.4% claimed; eva
   the shortcut); hideable from its own menu and Settings; it cannot pin itself (Windows rule), so it starts in ^.
 - D77: One shared mode (global compartment) instead of per thread (corrects D74's per-thread choice): the indicator in
   every app shows the same state, which is what users expect from one tray icon (research §3); `per_app` stays.
-- D76: Left click on ع hands off to the Windows Latin keyboard (English first), not our internal Latin letters: Windows'
+- D76: Left click on ⁧ع⁩ hands off to the Windows Latin keyboard (English first), not our internal Latin letters: Windows'
   direction, caret and keyboard then match what the icon says; internal Latin stays on Ctrl+Space and in the menu.
 - D75: Model 2026120301 = rc2 inputs + Shami/UFAL LEV text (weight 1, the measured best within the 60 MB budget); rules
   not retrained (no pair data changed) and the 2026-09-24 params kept: the re-tune gained only MAG and cost LEV, MSA,
@@ -730,17 +758,17 @@ and active". Gate E2 numbers were near-reproducible (86.0% vs 86.4% claimed; eva
   shortcuts_never_break_special_combinations, preset_examples_use_the_preset_letters}`, Settings
   `typing_shortcuts_are_validated`, config round trip.
 - D70: Seed floor (`a03afa5`, docs/03 §4.7): a seed reading scores at least `seed_floor` (0.25) × its seed probability, so
-  conventions EM erased (final -e → ة at P 0.003, z → ذ) come back without a rebuild; Iraqi ch also ج. Swept 0.1–0.5 on
+  conventions EM erased (final -e → ⁧ة⁩ at P 0.003, z → ⁧ذ⁩) come back without a rebuild; Iraqi ch also ⁧ج⁩. Swept 0.1–0.5 on
   dev.
 - D69: Learning (`0760c95`, docs/03 §9.1/§9.4). Audit of this PC's store (snapshot 1,046 keys, journal 598 CHOOSE + 54
   NEG, CRCs ok): for all 426 journal keys the last choice is the sticky one, so the limits (50k keys, 4 choices/key,
-  256 KB journal) are not the cause. Causes fixed: choices were stored as base forms (choosing plain الله brought back
-  اللّه); the key dropped apostrophes (3'ali's choice pinned on 3ali); stale own-offsets after a compaction reload could
+  256 KB journal) are not the cause. Causes fixed: choices were stored as base forms (choosing plain ⁧الله⁩ brought back
+  ⁧اللّه⁩); the key dropped apostrophes (3'ali's choice pinned on 3ali); stale own-offsets after a compaction reload could
   hide another app's record. Known by design: AppContainer apps do not learn (R7); a completion pick learns under the
   partial key typed.
-- D68: Special letters (`9ed6dad`, docs/03 §3 step 2a, §4.6, §8 step 3). Apostrophe bound to a preceding digit (`7'` = خ);
+- D68: Special letters (`9ed6dad`, docs/03 §3 step 2a, §4.6, §8 step 3). Apostrophe bound to a preceding digit (`7'` = ⁧خ⁩);
   after a letter splitting pays `p_digraph_split` (0.5) like th/sh/kh/gh/dh; whole-token `X'` and digraphs bound; lone
-  apostrophe = hamza seats or ع only; seed rows d' t' s' z' h' k' g' T' S' H'; seed chunks missing from the trained
+  apostrophe = hamza seats or ⁧ع⁩ only; seed rows d' t' s' z' h' k' g' T' S' H'; seed chunks missing from the trained
   table kept; compiled emphatic chunks were loaded as ASCII capitals (the OOV path never saw T/S/D/Z/H rules); a
   token-initial capital T S D Z H blends the emphatic reading (`p_initial_emphatic` 0.8); an OOV reading leads when it
   beats the best word by `oov_lead_margin` (9.0, swept 4–12 and ∞). Stress test over every ≤ 3-symbol token.
@@ -806,13 +834,13 @@ and active". Gate E2 numbers were near-reproducible (86.0% vs 86.4% claimed; eva
   `ERASEUSERDATA = 1 AND NOT UPGRADINGPRODUCTCODE` (RemoveFolderEx acts only when its component is removed).
   validate-msi rejects any action before InstallValidate that tests REMOVE (it flags the old build). The journal is
   opened per write and closed, so no running app blocks the erase; a later write fails since the folder is gone.
-- D60: Owner saw "مرحباً كيف حالك يا صديقي الغالي" after typing `mar7aba` in Start's search box only. Checked that
+- D60: Owner saw "⁧مرحباً كيف حالك يا صديقي الغالي⁩" after typing `mar7aba` in Start's search box only. Checked that
   Type3arabi cannot produce it: every document write is one chosen candidate + the typed key (Commit), a typed
   character (Insert) or a deletion (ReEdit); no next-word prediction or auto-commit exists; phrases come only from
   the 56-entry `data/seed/phrases.tsv` (exact keys; none has it); the engine offers single words for `mar7aba`
-  (مرحباً first); no installed file contains "كيف حالك" (UTF-8/UTF-16); the Owner's learning journal holds 274
-  single-word records (`mar7aba` → مرحبا only). So it is the Start search box's own completion; the Owner can confirm
-  by pasting مرحباً into Start with Type3arabi switched off.
+  (⁧مرحباً⁩ first); no installed file contains "⁧كيف حالك⁩" (UTF-8/UTF-16); the Owner's learning journal holds 274
+  single-word records (`mar7aba` → ⁧مرحبا⁩ only). So it is the Start search box's own completion; the Owner can confirm
+  by pasting ⁧مرحباً⁩ into Start with Type3arabi switched off.
 - D59: WixUI's ProgressDlg shows "Installing" (and ResumeDlg shows itself) while `Preselected` is set, which
   T3RemoveDlg used to skip MaintenanceWelcomeDlg: `SetPreselected` clears it right after that dialog.
 - D58: ITfTextLayoutSink advised with the edit sink (docs/02 §9 asked for it): on a layout change while the list is
@@ -874,12 +902,12 @@ and active". Gate E2 numbers were near-reproducible (86.0% vs 86.4% claimed; eva
 - D17: The [dialect] profile setting was dead (parsed, never used). Now a fixed profile pins the posterior; the TIP harness pins LEV so list order is deterministic.
 - D18: `auto` stays the default and recommended dialect setting (Owner, 2026-09-24). Its update rule floored unnormalized likelihoods, freezing the posterior; fixed (normalize, then floor) and η raised 0.08 → 0.35. `t3a-cli adapt`: a switch LEV↔MAG is followed within a median of 3–5 words (was 14–76+); mixed-stream top-1 55.2%, ~1 pt below knowing the dialect in advance. MSA↔dialect switching is not measured yet (only 20 MSA Arabizi test rows; golden set O5).
 - D19: A word commit scanned all 600k lexicon entries to update the dialect posterior (commit p99 27 ms, max 40 ms: a visible stall on Space). Candidates now carry their lexicon index: commit p99 0.036 ms. `bench` now also times commits.
-- D20: Arabic brand name is «اكتب عربي» everywhere (Settings title/brand/about, learning-wipe text, restart warning); was «تعريب».
+- D20: Arabic brand name is «⁧اكتب عربي⁩» everywhere (Settings title/brand/about, learning-wipe text, restart warning); was «⁧تعريب⁩».
 - D21: Website lives in `website/` (gitignored, per Owner): static HTML/CSS/JS + esbuild, self-hosted Kufam/Manrope, three.js only as a lazy desktop layer. Its demo data is generated from the real engine (`python website/tools/gen_demo.py`, uses the new `t3a-cli picks`). NOT backed up by git — keep a copy elsewhere.
 - D22: Learning export/import (Owner request): `.t3learn` = journal records since the last wipe + optional config.toml; import replays through the journal (merge or replace), so running apps need no restart. Saved to Downloads (no file-dialog plugin; import uses the WebView's file picker). Tests: `learning_file::tests`, `store::tests::export_then_import_moves_learning_to_another_store`.
 - D23: The candidate popup follows Windows' app mode (AppsUseLightTheme; re-read on WM_SETTINGCHANGE "ImmersiveColorSet", never on the keystroke path). `popup_paint --dark` renders it.
-- D24: Seed prior for word-initial `o` corrected (أ .50, ا .35, ع .06, أو .06, و .03; was ع .30, ا .15): in non-Maghrebi Arabizi initial o is alif+damma; ع is written 3. Fixes `omm` → أم in the release model; internal model unchanged (held-out 50.4% / 78.9%, regressions 11/11).
-- D25: **Release-mode model** (approved data only, i.e. without Talafha/Khanafer) is noticeably weaker for Levantine: held-out LEV 61.4% vs 65.1%, and regressions 9/11 (`oktob` → وكتب, `ahlan` → الا). Clearing the Talafha data (or a golden set) matters for the first public release.
+- D24: Seed prior for word-initial `o` corrected (⁧أ⁩ .50, ⁧ا⁩ .35, ⁧ع⁩ .06, ⁧أو⁩ .06, ⁧و⁩ .03; was ⁧ع⁩ .30, ⁧ا⁩ .15): in non-Maghrebi Arabizi initial o is alif+damma; ⁧ع⁩ is written 3. Fixes `omm` → ⁧أم⁩ in the release model; internal model unchanged (held-out 50.4% / 78.9%, regressions 11/11).
+- D25: **Release-mode model** (approved data only, i.e. without Talafha/Khanafer) is noticeably weaker for Levantine: held-out LEV 61.4% vs 65.1%, and regressions 9/11 (`oktob` → ⁧وكتب⁩, `ahlan` → ⁧الا⁩). Clearing the Talafha data (or a golden set) matters for the first public release.
 - D26: Website playground runs the real engine as WebAssembly (`crates/t3a-wasm`, 279 KB, C ABI + JSON, no deps; panic=abort for that build only — R1 concerns the TIP). Web model = release mode, top 120k words, 150k char n-grams, no bigrams: 10.6 MB (4.5 MB gzipped, decompressed in the browser); held-out 44.5% / 70.5%. `build-data --max-words/--max-charlm`.
 - D27: NileChat self-training (docs/04 §6.4) implemented as `t3a-cli self-train` + weighted `train-rules`, **not used** in shipped models: dev-neutral (±0.2 pt) and frequent Egyptian words regress (`kaman → كماً`, `elly → إلي`, `enno → أن`). Spike S6 has the numbers; tooling kept, byte-identical output without pseudo pairs.
 - D28: Brand pass (Owner brand kit): popup tokens → brand palette (docs/05 §3.3 updated; was Windows greys + a fixed #0067C0 although the spec named the Windows accent); Settings restyled with bundled Kufam/Manrope (OFL); icons from the kit; TIP/hotkey embed icon + VERSIONINFO (embed-resource); WiX brand art.
@@ -897,8 +925,8 @@ and active". Gate E2 numbers were near-reproducible (86.0% vs 86.4% claimed; eva
 Triage 2026-09-25 (Owner: "clear the backlog"): done items are in D34–D44 and removed here; the rest is deferred with a
 reason. New TSF sinks or UI in host processes are deferred past the manual RC test on purpose (each needs an app-compat
 pass; the RC should change as little as possible between the Owner's test and release).
-- M3 (2026-12): `akhbarak` → إخبارك first, اخبارك #2 since the seed floor (D70); `sabah` does not give صباح; Lebanese
-  `sene`/`kilme` reach سنة/كلمة only at #3 — needs the floor inside `train-rules` and a model rebuild, not runtime tuning.
+- M3 (2026-12): `akhbarak` → ⁧إخبارك⁩ first, ⁧اخبارك⁩ #2 since the seed floor (D70); `sabah` does not give ⁧صباح⁩; Lebanese
+  `sene`/`kilme` reach ⁧سنة⁩/⁧كلمة⁩ only at #3 — needs the floor inside `train-rules` and a model rebuild, not runtime tuning.
 - M2 (2026-12, D73): fetchers for `shami-corpus` and `ufal-north-levantine`, then a model rebuild (+0.6 LEV measured).
 - M8 (2026-12): remove the research subagent's worktree `.claude/worktrees/agent-a141505bada81e0b4` (branch merged).
 - M8 (test hygiene, found 2026-09-26): unit tests of the error log write "test error event" lines into the real
@@ -916,8 +944,8 @@ pass; the RC should change as little as possible between the Owner's test and re
   ranking for every user; needs an eval design (O5 golden set) before shipping.
 - M7: the companion's switch (hotkey or icon) does not change Character Map's keyboard; find out why (dialog-class
   target? `WM_INPUTLANGCHANGEREQUEST` refused?) and whether other dialog-only apps behave the same.
-- M3: model gaps seen in the harness: `Zaher` → ظهر first (ظاهر #4); `Dabet` cannot reach ضابط; `akhbarak` (D-list).
-- M3: `3ilm` → now عالم, علم (#2), عيلم (#3) (was عيلم above علم): ranking retune deferred (re-tunes broke `ahlan`, D25).
+- M3: model gaps seen in the harness: `Zaher` → ⁧ظهر⁩ first (⁧ظاهر⁩ #4); `Dabet` cannot reach ⁧ضابط⁩; `akhbarak` (D-list).
+- M3: `3ilm` → now ⁧عالم⁩, ⁧علم⁩ (#2), ⁧عيلم⁩ (#3) (was ⁧عيلم⁩ above ⁧علم⁩): ranking retune deferred (re-tunes broke `ahlan`, D25).
 - M3: surrounding-text context (docs/02 §12.1) — only our own last commits are used; deferred.
 - M4: popup hover highlight and per-row ◌َ button; DPI-change handling — deferred (UI polish, post-RC). Dark theme and
   mouse selection are done (D23, Owner review 2026-09-23).
@@ -967,10 +995,10 @@ pass; the RC should change as little as possible between the Owner's test and re
   real machine deferred to the Owner (UAC). Nothing pushed, published, signed or submitted.
 - 2026-09-25 (late) — Agent (Claude): Owner test of the RC. Tray button reverted (O13); Settings tab on the candidate popup (harness: click → Settings started, word finalized as shown; x64 + x86, 5 runs × 3 rounds each, 0 failures). Arabic 101 diagnosed (D33) and fixed in the companion (`tidy` at sign-in, `enable` keeps only saved layouts); verified in-session: stray `04010401` loaded → `t3a-hotkey --tidy` → gone, saved list and hidden base layout untouched; disable → enable leaves only Type3arabi. Keyboard icon stays black and white (Microsoft IME requirement). RC MSI rebuilt.
 - 2026-09-25 (evening) — Agent (Claude): Owner review of Settings: status fades after 5 s with the path once; export/import history (transfers.jsonl: counts, names, times only); "Keyboard shortcuts"; bidi-isolated English lines + RLM for Arabic lines in plain-text dialogs (periods no longer jump); About: copyright, Buy me a coffee, Linktree (links via a 4-URL allow-list, default browser). Installer: Options page, desktop shortcut on by default (ICE38/43/57 suppressed: per-machine false positives). Windows Settings cannot link to a third-party keyboard's options; the native route is an input-indicator (tray) menu item — not built (backlog M1). LICENSE: project header (code Apache-2.0 vs model CC BY-NC-SA 4.0, DATASETS.md, brand), appendix filled; README rewritten (no Store mention; unsigned-installer notice). RC MSI rebuilt.
-- 2026-09-25 (later) — Agent (Claude): Owner report on the website's tashkeel editor. Fixed on the site: an invisible input covered the popup (every click fell through), Tab did nothing in the editor, chips slid under «مسح الكل», letters/digits failed under a non-English Windows layout (fallback to the physical key + an IME hint), Space/Shift+Space/punctuation in the editor now follow the app. Verified with real mouse/keyboard events (headless Edge + CDP). App: the open-editor key now closes the editor (was: next vowelling); harness x64 + x86 green; RC MSI rebuilt.
+- 2026-09-25 (later) — Agent (Claude): Owner report on the website's tashkeel editor. Fixed on the site: an invisible input covered the popup (every click fell through), Tab did nothing in the editor, chips slid under «⁧مسح الكل⁩», letters/digits failed under a non-English Windows layout (fallback to the physical key + an IME hint), Space/Shift+Space/punctuation in the editor now follow the app. Verified with real mouse/keyboard events (headless Edge + CDP). App: the open-editor key now closes the editor (was: next vowelling); harness x64 + x86 green; RC MSI rebuilt.
 - 2026-09-25 — Agent (Claude): NileChat self-training built and evaluated honestly (spike S6: not shipped). Brand pass across the app (popup palette, Settings restyle with logo/fonts, icons, DLL/EXE VERSIONINFO, installer art). Release candidate 1.0.0-rc.1 built with the release-mode model, validated, license report included, draft notes in docs/releases. Website: "About" removed, header GitHub/Datasets + Control links, sticky glass header (fixed: body overflow broke sticky), all external links open in a new tab, `beshakel 3am` example, popup replica synced to the brand tokens. Next (Owner): install/uninstall/upgrade test of the RC MSI; decide signing (O2); approve publishing.
-- 2026-09-24 (night) — Agent (Claude): Owner review of the website. App: learning export/import (Settings, `.t3learn`, D22); popup follows Windows dark/light (D23); seed fix for initial o (D24); release-mode model measured (D25: Talafha clearance matters); engine as WebAssembly + compact web model (D26). Website: dark by default with light toggle, cinematic chapter list in the hero (7 chapters incl. Windows language + custom shortcut, pronounced diacritics), ~1.35x faster, real typing in "Try it" (in-browser engine), one dialect section (+ shloonak aghati → شلونك أغاتي), learning-transfer feature card.
-- 2026-09-24 (evening) — Agent (Claude): type3arabi.com built in `website/` (bilingual EN-left/AR-right, live demo replaying real engine lists for 6 dialects, interactive playground with real key semantics, tashkeel editor replica, 3D depth layer, OG image, CSP/_headers, Cloudflare Pages ready: 33 files, largest 496 KB). Arabic name → «اكتب عربي» in the app.
+- 2026-09-24 (night) — Agent (Claude): Owner review of the website. App: learning export/import (Settings, `.t3learn`, D22); popup follows Windows dark/light (D23); seed fix for initial o (D24); release-mode model measured (D25: Talafha clearance matters); engine as WebAssembly + compact web model (D26). Website: dark by default with light toggle, cinematic chapter list in the hero (7 chapters incl. Windows language + custom shortcut, pronounced diacritics), ~1.35x faster, real typing in "Try it" (in-browser engine), one dialect section (+ shloonak aghati → ⁧شلونك أغاتي⁩), learning-transfer feature card.
+- 2026-09-24 (evening) — Agent (Claude): type3arabi.com built in `website/` (bilingual EN-left/AR-right, live demo replaying real engine lists for 6 dialects, interactive playground with real key semantics, tashkeel editor replica, 3D depth layer, OG image, CSP/_headers, Cloudflare Pages ready: 33 files, largest 496 KB). Arabic name → «⁧اكتب عربي⁩» in the app.
 - 2026-09-24 (later) — Agent (Claude): NileChat fetched with the Owner's HF login: it is monolingual synthetic Arabizi (552k EGY, 1.40M MOR), not parallel — stored for self-training. Auto dialect: posterior bug fixed + η 0.35 (D18); commit-path lexicon scan removed (D19); `t3a-cli adapt` added.
 - 2026-09-24 — Agent (Claude): ADR-0010 (Apache-2.0 code, CC BY-NC-SA 4.0 model, GitHub + Store) and governance amendments; license research (DODa, NileChat: CC BY-NC; TArC: CC BY-NC-SA; ArabiziKit corpus: MIT); DODa + TArC fetched and trained (MAG 43.5 → 47.1% top-1, LEV 63.1 → 65.1%); Elkababi retired (DODa copy); DATASETS.md generator, license families, --exclude-nc, model license in META; dialect-profile bug fixed; tune regression guard; git history pruned (549 MB of accidental build files, never pushed). Next: Owner sends the two clearance emails and accepts NileChat terms (O13).
 - 2026-09-23 (evening) — Agent (Claude): Owner feedback: Arabic (101) stuck next to Type3arabi, Settings integration, shortcut capture bugs. Fixed the enable step (D14) and verified it on this machine; `t3a-hotkey --list-profiles` diagnostic; ITfFnConfigure → Settings app (docs/02 §14); capture rewrite + stricter shortcut rules (D15), exercised in the browser pane with a stubbed backend. Edit sessions FIFO (D11).
@@ -978,7 +1006,7 @@ pass; the RC should change as little as possible between the Owner's test and re
 - 2026-09-23 — Agent (Claude, took over from Gemini): the Owner's real test failed (16 switcher entries, Notepad crash). Audited and rebuilt the TIP (see Audit + Rebuild checklist), fixed the dev scripts, fixed two user-store bugs, added the `tsf_harness` + `popup_paint` examples, updated docs/02, docs/03, docs/09 and TESTING.md, flagged spikes UNVERIFIED. Next: Owner runs TESTING.md §0–2; then S2 and the M1 backlog.
 - 2026-09-23 — Agent: Local Testing & Packaging completed. Created comprehensive `TESTING.md` local testing guide. Automated `scripts/dev-install.ps1` (with automatic UAC elevation, Arabic language list management, and 64-bit/32-bit registration) and `scripts/dev-uninstall.ps1`. Installed and activated TIP on local Windows machine. Ready for real-app typing verification by the Owner.
 - 2026-09-23 — Agent: M6 completed. Fixed candidate ordering priority (exact lexicon > exact OOV > partial completions) resolving predictive completion interference. Refined dialect transliteration rules in `mappings.tsv` and dialect question words in `phrases.tsv`. Gate E2 passed (LEV top-1 95.2%, EGY top-1 100.0%, GLF 100.0%, IRQ 100.0%, MAG 92.9%, overall top-1 86.4%, hit@5 94.5%). P1 latency passed (p50 0.016 ms, p99 0.344 ms).
-- 2026-09-23 — Agent: M5 completed. Implemented TashkeelEditor with visual RTL navigation, mark palette, quick picks with `✦من كتابتك` badge. Mark-order invariant verified on 6,000 random sequences. In-popup UI rendering with GDI double-buffering. TSF TIP actions wired for `OpenTashkeel` and `Tashkeel(cmd)`. Verified `3allam` -> `عَلَّم`, `allah` -> `اللّه`, and `shukran` -> `شكراً`.
+- 2026-09-23 — Agent: M5 completed. Implemented TashkeelEditor with visual RTL navigation, mark palette, quick picks with ⁧`✦من كتابتك`⁩ badge. Mark-order invariant verified on 6,000 random sequences. In-popup UI rendering with GDI double-buffering. TSF TIP actions wired for `OpenTashkeel` and `Tashkeel(cmd)`. Verified `3allam` -> ⁧`عَلَّم`⁩, `allah` -> ⁧`اللّه`⁩, and `shukran` -> ⁧`شكراً`⁩.
 - 2026-09-23 — Agent: M4 completed. Implemented binary JournalRecord (128 bytes, CRC16), persistent multi-process UserStore with background writer thread, tailing sync, compaction, and AppContainer fallback. Connected mmap data loading (type3arabi.dat) into TIP TextService. Full popup UX with pagination, navigation, raw Latin row, dialect badges, surrounding context, punctuation mapping, key reinjection, and re-edit anchor. Both x86_64 (620 KB) and i686 (516 KB) release DLLs verified.
 - 2026-09-23 — Agent: M3 completed. Implemented incremental trie beam search, completions, OOV char-LM, dialect mixture with online posterior, and context bigrams. Gate E1 passed (EGY top-1 91.3%, LEV top-1 85.7%, overall top-1 80.0%, hit@5 92.3%). P1 latency passed (p50 0.014 ms, p99 0.333 ms). P10 zero-allocation keystroke path verified.
 - 2026-09-23 — Agent: M2 completed. Implemented binary format reader/writer, data pipeline stages 1-5, fixtures, fuzzing, and build-data/inspect tooling.

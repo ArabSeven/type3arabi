@@ -11,8 +11,8 @@ aggregator or re-uploader's claim was not accepted on its own.
 1. **Data is not what breaks everyday words; rules and ranking are.** In a new hand-written set of 158 everyday
    words (`data/eval/everyday.tsv`), every expected word is already in the rc2 lexicon. 157 of 158 are among the
    top 50 candidates, and 94.9% are in the top 5. Most misses come from two things: rule probabilities that
-   training collapsed (final `-e` → ة, `z` → ذ), and the language model preferring a frequent MSA word with a
-   short vowel over the long-vowel spelling (`mama` → مما, `nhar` → نهر). Details are in §5.
+   training collapsed (final `-e` → ⁧ة⁩, `z` → ⁧ذ⁩), and the language model preferring a frequent MSA word with a
+   short vowel over the long-vowel spelling (`mama` → ⁧مما⁩, `nhar` → ⁧نهر⁩). Details are in §5.
 2. **New usable data (verified):** `shami-corpus` (Apache-2.0, Levantine chat text) and `ufal-north-levantine`
    (CC BY-NC-SA 4.0, North Levantine subtitle translations by native speakers). Together they add 1.64 M LEV
    tokens in a conversational register. Added to the LEV counts, they gave **LEV held-out top-1 65.1% → 65.7%**,
@@ -109,7 +109,7 @@ cut and break the 60 MB file budget (docs/04 §10). Use ×1, or weight only the 
 (≈ 9 of 9,251 rows) comes from new LEV words taking places under the 600k lexicon cap.
 
 "Rule floors" is a diagnostic, not a proposal to ship as is. It edits only the data file `rules.tsv`:
-P(ة | final e) ≥ 0.25 for `*`/LEV, P(ذ | z) ≥ 0.05 for `*`/LEV, and P(ج | ch) ≥ 0.25 for IRQ, renormalized. I
+P(⁧ة⁩ | final e) ≥ 0.25 for `*`/LEV, P(⁧ذ⁩ | z) ≥ 0.05 for `*`/LEV, and P(⁧ج⁩ | ch) ≥ 0.25 for IRQ, renormalized. I
 designed it from the everyday misses, so its everyday gain is optimistic. The held-out sets (Jordanian and
 Lebanese-from-Khanafer LEV, MAG) are flat at −0.1. Smoke, which was written independently, still gains +0.8.
 
@@ -121,19 +121,19 @@ into these groups:
 
 | Cause | Count | Examples (typed → got #1; expected) | Why |
 |---|---|---|---|
-| Trained rule collapsed: final `-e` → ة | 7 | `sene` → سن (سنة), `leile` → ليل, `risale` → رسل, `kilme` → كلم, `khamse` → خمس, `3ele`, `3afye` | EM on Talafha (Jordanian) learned P(ي \| final e, LEV) = 0.90 and P(ة \| final e) = 0.0026; the seed has 0.35. Jordanian writers spell ة as `-a`, while Lebanese and Syrian writers use `-e`. One "LEV" bucket cannot hold both. |
-| Trained rule collapsed: `z` → ذ | 2 | `iza`, `eza` → ازا (إذا) | P(ذ \| z) = 0.002 after EM. Note that ازا is a real dialect spelling, so this is partly a gold-spelling choice. |
-| Missing rule: Iraqi `ch` → ج | 1 | `baachir` → بشر (باجر) | The seed has ch → چ/ش for IRQ but not ج, which is how Iraqi چ is usually written; باجر is in the lexicon. |
-| Emphatic typed as a plain letter | 5 | `tayyara` → تيرا (طيارة not in top 5), `tab` → تاب, `matar` → متر, `fadi` → فادي, `sura` → سرا | P(ط \| t) = 0.15 and similar: right in general, but frequent short words win. Ranking, not data. |
-| LM prefers a frequent MSA or short-vowel form | 13 | `mama` → مما, `nhar` → نهر, `b3eed` → بعد, `fahem` → فهم, `raje3` → رجع, `shay` → شي, `hay` → هي, `intu` → انت, `aw` → و, `kelma` → كلما, `da` → دا, `3afak` → عفاك, `masari` → مصري | Medial `a`/`ee` → ε (P = 0.60) is cheap, and the MSA-heavy unigram prior picks the more frequent short form. The user *typed* the vowel; the score barely rewards that. |
-| Gold-spelling ambiguity (ا/ى, ض/د) | 3 | `estana` → استنا, `ba2a` → بقا, `bardo` → بردو | Both spellings are common in dialect writing; arguably not errors. |
+| Trained rule collapsed: final `-e` → ⁧ة⁩ | 7 | `sene` → ⁧سن (سنة)⁩, `leile` → ⁧ليل⁩, `risale` → ⁧رسل⁩, `kilme` → ⁧كلم⁩, `khamse` → ⁧خمس⁩, `3ele`, `3afye` | EM on Talafha (Jordanian) learned P(⁧ي⁩ \| final e, LEV) = 0.90 and P(⁧ة⁩ \| final e) = 0.0026; the seed has 0.35. Jordanian writers spell ⁧ة⁩ as `-a`, while Lebanese and Syrian writers use `-e`. One "LEV" bucket cannot hold both. |
+| Trained rule collapsed: `z` → ⁧ذ⁩ | 2 | `iza`, `eza` → ⁧ازا (إذا)⁩ | P(⁧ذ⁩ \| z) = 0.002 after EM. Note that ⁧ازا⁩ is a real dialect spelling, so this is partly a gold-spelling choice. |
+| Missing rule: Iraqi `ch` → ⁧ج⁩ | 1 | `baachir` → ⁧بشر (باجر)⁩ | The seed has ch → ⁧چ⁩/⁧ش⁩ for IRQ but not ⁧ج⁩, which is how Iraqi ⁧چ⁩ is usually written; ⁧باجر⁩ is in the lexicon. |
+| Emphatic typed as a plain letter | 5 | `tayyara` → ⁧تيرا⁩ (⁧طيارة⁩ not in top 5), `tab` → ⁧تاب⁩, `matar` → ⁧متر⁩, `fadi` → ⁧فادي⁩, `sura` → ⁧سرا⁩ | P(⁧ط⁩ \| t) = 0.15 and similar: right in general, but frequent short words win. Ranking, not data. |
+| LM prefers a frequent MSA or short-vowel form | 13 | `mama` → ⁧مما⁩, `nhar` → ⁧نهر⁩, `b3eed` → ⁧بعد⁩, `fahem` → ⁧فهم⁩, `raje3` → ⁧رجع⁩, `shay` → ⁧شي⁩, `hay` → ⁧هي⁩, `intu` → ⁧انت⁩, `aw` → ⁧و⁩, `kelma` → ⁧كلما⁩, `da` → ⁧دا⁩, `3afak` → ⁧عفاك⁩, `masari` → ⁧مصري⁩ | Medial `a`/`ee` → ε (P = 0.60) is cheap, and the MSA-heavy unigram prior picks the more frequent short form. The user *typed* the vowel; the score barely rewards that. |
+| Gold-spelling ambiguity (⁧ا⁩/⁧ى⁩, ⁧ض⁩/⁧د⁩) | 3 | `estana` → ⁧استنا⁩, `ba2a` → ⁧بقا⁩, `bardo` → ⁧بردو⁩ | Both spellings are common in dialect writing; arguably not errors. |
 
-Also seen: many top-3 lists hold the same word twice after hamza or ة/ه folding (`ازا · إزا`, `كلمه · كلمه`,
-`انت · أنت`). Spelling variants crowd out real alternatives (اذا never reaches the top 3 for `iza` in rc2).
+Also seen: many top-3 lists hold the same word twice after hamza or ⁧ة⁩/⁧ه⁩ folding (⁧`ازا · إزا`⁩, ⁧`كلمه · كلمه`⁩,
+⁧`انت · أنت`⁩). Spelling variants crowd out real alternatives (⁧اذا⁩ never reaches the top 3 for `iza` in rc2).
 
 The conversational LEV text fixed 1 top-1 miss (`masari`). The rule floors fixed 3 more at top-1 (`risale`,
-`kilme`, `3afye`) and brought 4 more into the top 5 (`sene` → سنه #2, `khamse` → خمسه #3, `iza`/`eza` → اذا #3,
-`baachir` → باجر #2). The remaining misses are ranking problems.
+`kilme`, `3afye`) and brought 4 more into the top 5 (`sene` → ⁧سنه⁩ #2, `khamse` → ⁧خمسه⁩ #3, `iza`/`eza` → ⁧اذا⁩ #3,
+`baachir` → ⁧باجر⁩ #2). The remaining misses are ranking problems.
 
 **Conclusion:** for "obvious" words, the bottleneck is the rule model and the scorer, not data volume. More
 corpus text gives small, steady gains (+0.6 pt LEV). The bigger levers are engine and training changes (§6), which
@@ -143,11 +143,11 @@ belong to the main agent.
 
 1. **Engine/training (main agent):** in `train-rules`, keep a floor tied to the seed (for example
    `P ≥ 0.25 · P_seed`) so one corpus's convention cannot erase another dialect's. Or split LEV conventions
-   (Jordanian/Palestinian `-a` = ة vs Lebanese/Syrian `-e` = ة) and let the dialect posterior choose. Add ج to the
+   (Jordanian/Palestinian `-a` = ⁧ة⁩ vs Lebanese/Syrian `-e` = ⁧ة⁩) and let the dialect posterior choose. Add ⁧ج⁩ to the
    IRQ `ch` seed rows (data/seed/mappings.tsv). Re-measure with this report's table as the baseline.
 2. **Scoring (main agent):** reward typed vowels. A typed medial `a`/`ee`/`ii`/`oo` should make the long-vowel
    spelling at least competitive (`mama`, `nhar`, `b3eed`, `fahem`). Also dedupe orthographic variants
-   (hamza seat, ة/ه) in the top 5 so a distinct word can take the slot.
+   (hamza seat, ⁧ة⁩/⁧ه⁩) in the top 5 so a distinct word can take the slot.
 3. **Data (cheap):** write fetchers for `shami-corpus` and `ufal-north-levantine` (raw → `norm/lev`, weight 1),
    rebuild with `--mode release`, re-tune on the dev splits, and add their numbers to STATUS.md.
 4. **Owner:** ask Keleg et al. for a CC BY 4.0 license on VARabiziLex/VARabiziCues (EMNLP 2026 Findings). If

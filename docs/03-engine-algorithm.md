@@ -41,7 +41,7 @@ Per character, in order:
    `Ŧ Ş Đ Ẓ Ḥ` (internal code points, never shown) **unless** (a) it is the first letter of the token,
    or (b) the token is entirely uppercase.
    **2a (2026-12, user feedback).** A token-initial capital `T S D Z H` (case a, not case b) is ambiguous:
-   sentence case (`Salam`) or the emphatic letter (`Sout` = صوت, `D` = ض). The symbol is stored lowercase
+   sentence case (`Salam`) or the emphatic letter (`Sout` = ⁧صوت⁩, `D` = ⁧ض⁩). The symbol is stored lowercase
    and `LatinBuffer::initial_emphatic` reports it; the search blends the rules of the first chunk:
    `P = w · P(emphatic chunk) + (1 − w) · P(plain chunk)`, `w = p_initial_emphatic` (0.8). When the emphatic
    chunk has no rules (`Sh`), the plain rules stand (a sentence-case digraph). Case (a)/(b) are decided lazily: when the 2nd character arrives,
@@ -64,7 +64,7 @@ A rule `r = (ℓ, α, pos, lp[D], flags)`:
 - `α` Arabic chunk, **0–3** letters (0 = the Latin symbols are vowels written as a short vowel, i.e. nothing),
 - `pos ⊆ {I, M, F}` (initial / medial / final; `IF` = whole-word), `*` = any,
 - `lp[d]` = `ln P(α | ℓ, pos, d)` per dialect; a missing dialect value falls back to the `*` row,
-- `flags`: `GEM` (α's letter is geminated → shadda candidate), `TANWEEN` (α is `ا` standing for `اً`),
+- `flags`: `GEM` (α's letter is geminated → shadda candidate), `TANWEEN` (α is ⁧`ا`⁩ standing for ⁧`اً`⁩),
   `VOWEL(kind)` (the chunk is a vowel: `a|e|i|o|u` family, used by §10.6), `ARTICLE` (α contains the article).
 
 Position of a chunk `L[j..j+k]`: `I` if `j = 0`; `F` if `j + k = n` **and the word is being finalized**
@@ -83,15 +83,15 @@ costs one array read. Chunks are indexed by a tiny hash map `chunk → [rule ids
 For a chunk `XX` where `X` is a single consonant symbol or digit (`bb`, `ll`, `77`, `ss`…), add
 virtual rules: for every rule `(X → α, |α| = 1)`, a rule `(XX → α)` with `lp = lp(X → α) + ln p_gem`
 and flag `GEM` (`p_gem = params.p_gem`, default 0.75). The two-letter reading (`ll → لل`, needed for
-`الله`) arises naturally from two single transitions. Digraph doubles (`shsh`, `khkh`, `thth`) get the
+⁧`الله`⁩) arises naturally from two single transitions. Digraph doubles (`shsh`, `khkh`, `thth`) get the
 same treatment.
 Conversely, when two consecutive transitions consume the **same doubled consonant chunk** and emit the
 **same letter** (the two-letter reading `bb → بب`), that path pays `ln(1 − p_gem)`, so gemination is the
-default reading of doubled consonants; the lexicon still picks `لل` where a word needs it (`الله`).
+default reading of doubled consonants; the lexicon still picks ⁧`لل`⁩ where a word needs it (⁧`الله`⁩).
 
 ### 4.4 Arabic insertions (Arabic letter with no Latin)
-Only one, applied in final expansion: after a word-final `و` produced by a vowel rule, optionally
-append `ا` (wāw al-jamāʿa: `katabou → كتبوا`) with `lp = ln params.p_waw_alif` (default 0.25).
+Only one, applied in final expansion: after a word-final ⁧`و`⁩ produced by a vowel rule, optionally
+append ⁧`ا`⁩ (wāw al-jamāʿa: `katabou → كتبوا`) with `lp = ln params.p_waw_alif` (default 0.25).
 
 ### 4.5 Seed
 `data/seed/mappings.tsv` is the hand-authored prior (human-reviewed). The pipeline's EM stage uses it
@@ -102,20 +102,20 @@ contain (new conventions such as `d'`) keep their seed rows, and the lone apostr
 seed's hamza rows (§4.6). The seed is compiled into the engine, so this needs no data rebuild.
 
 ### 4.6 Apostrophes and digraphs (`segment.rs`, 2026-12 user feedback)
-An apostrophe marks the dotted/emphatic letter: `3'` غ, `7'` خ, `6'` ظ, `9'` ض, `d'` ض/ذ, `t'` ث/ط, `s'` ص/ش,
-`z'` ظ/ذ, `h'` خ/ح, `k'` خ, `g'` غ, `T'` ظ, `S'` ض, `H'` خ (seed rows). Rules for segmentation:
+An apostrophe marks the dotted/emphatic letter: `3'` ⁧غ⁩, `7'` ⁧خ⁩, `6'` ⁧ظ⁩, `9'` ⁧ض⁩, `d'` ⁧ض⁩/⁧ذ⁩, `t'` ⁧ث⁩/⁧ط⁩, `s'` ⁧ص⁩/⁧ش⁩,
+`z'` ⁧ظ⁩/⁧ذ⁩, `h'` ⁧خ⁩/⁧ح⁩, `k'` ⁧خ⁩, `g'` ⁧غ⁩, `T'` ⁧ظ⁩, `S'` ⁧ض⁩, `H'` ⁧خ⁩ (seed rows). Rules for segmentation:
 1. **After a digit the apostrophe is bound** to it: no path may cut between `7` and `'` (so `7'` is never
-   ح + ء). The same holds when the whole token is a letter + `'` (`d'` alone) or exactly a consonant
+   ⁧ح + ء⁩). The same holds when the whole token is a letter + `'` (`d'` alone) or exactly a consonant
    digraph with a rule (`th`, `sh`, `kh`, `gh`, `dh` alone).
-2. **After a letter it may also be a hamza** (`mas'oul` = مسؤول, `is'al` = اسأل): the cut is allowed but
-   pays `ln p_digraph_split`, like reading `th` as ت + ه or `sh` as س + ه (`ashal` = أسهل stays possible).
-3. **A lone apostrophe** is a hamza sign or ع only: ء, ع, and medially the seats ؤ ئ أ (`su'al` = سؤال,
-   `ra'is` = رئيس). Trained tables also learned ض, ظ, ل … for it (split `9'`/`6'` alignments); those
+2. **After a letter it may also be a hamza** (`mas'oul` = ⁧مسؤول⁩, `is'al` = ⁧اسأل⁩): the cut is allowed but
+   pays `ln p_digraph_split`, like reading `th` as ⁧ت + ه⁩ or `sh` as ⁧س + ه⁩ (`ashal` = ⁧أسهل⁩ stays possible).
+3. **A lone apostrophe** is a hamza sign or ⁧ع⁩ only: ⁧ء⁩, ⁧ع⁩, and medially the seats ⁧ؤ ئ أ⁩ (`su'al` = ⁧سؤال⁩,
+   `ra'is` = ⁧رئيس⁩). Trained tables also learned ⁧ض⁩, ⁧ظ⁩, ⁧ل⁩ … for it (split `9'`/`6'` alignments); those
    rows are ignored.
 
 ### 4.7 Seed floor (2026-12, data research)
-EM can let one corpus's convention erase another's: the Jordanian data spells ة as `-a`, so the trained
-P(ة | final `e`) fell to 0.003 and Lebanese/Syrian `sene` = سنة, `kilme` = كلمة dropped out of the list. At
+EM can let one corpus's convention erase another's: the Jordanian data spells ⁧ة⁩ as `-a`, so the trained
+P(⁧ة⁩ | final `e`) fell to 0.003 and Lebanese/Syrian `sene` = ⁧سنة⁩, `kilme` = ⁧كلمة⁩ dropped out of the list. At
 runtime every reading the hand-written seed gives `P_seed` scores at least `seed_floor · P_seed`
 (`seed_floor` = 0.25; `SeedTables::prior_effective`). Dev splits unchanged (51.9% / 79.4%), everyday set
 hit@5 94.9% → 96.8%. A retrained model should apply the same floor in `train-rules`.
@@ -203,7 +203,7 @@ Raw token (lowercased) that starts with `h`, contains only `h`, `a`, `e`, and ha
 ### 6.4 Article joining & joiners
 If the committed token is exactly `el | al | il | l | 'l` (article) or `w | wa | we` (conjunction),
 and `config.typing.article_joining = true`, the commit's trailing is `None` (no space), so the next word
-attaches: `el` + `yom` ⇒ `اليوم`. Output for the article token: `ال`; for `w`: `و`. The hyphen typed right
+attaches: `el` + `yom` ⇒ ⁧`اليوم`⁩. Output for the article token: ⁧`ال`⁩; for `w`: ⁧`و`⁩. The hyphen typed right
 after an article (`el-yom`) is swallowed. Sun-letter assimilation is handled inside single tokens by
 seed rules (`ess → الس`, `enn → الن`, …).
 
@@ -212,7 +212,7 @@ v1: the lexicon contains cliticized forms observed in corpora (`wbi7ebbha → و
 M9: a clitic lattice (prefix set × stem × suffix set) for unseen combinations.
 
 ### 6.6 Punctuation mapping (applied by the TIP, table here)
-With `style.arabic_punctuation = true`: `,` → `،` (U+060C), `;` → `؛` (U+061B), `?` → `؟` (U+061F).
+With `style.arabic_punctuation = true`: `,` → `،` (U+060C), `;` → ⁧`؛`⁩ (U+061B), `?` → ⁧`؟`⁩ (U+061F).
 `%` → `٪` only if numerals are eastern. Everything else unchanged. Punctuation always ends a token.
 
 ### 6.7 Custom typing shortcuts (`shortcuts.rs`, `[shortcuts]` in docs/13; Owner request 2026-12)
@@ -227,9 +227,9 @@ The user's own overrides, on top of the engine. Settings lists only these, never
   case-insensitive, so `Sbkh` = `sbkh`) whose text (≤ 80 characters, at least one Arabic letter) is listed
   first, as a learnable `Phrase`, before laughter, joiners and phrases. The sticky last choice (§8 step 4)
   still wins, so choosing another row is remembered as usual.
-- **Presets** (`shortcuts::PRESETS`): named sets of either kind for common habits (`x-sheen` x = ش, `x-khaa`
-  x = خ, `g-qaf`, `g-jeem`, `dh-dad`, `four-sheen`, `eight-ghain`, `apostrophe-ain`, `foreign-letters`
-  p = پ / v = ڤ, word sets `greetings` and `blessings`). Presets in one `group` change the same combination;
+- **Presets** (`shortcuts::PRESETS`): named sets of either kind for common habits (`x-sheen` x = ⁧ش⁩, `x-khaa`
+  x = ⁧خ⁩, `g-qaf`, `g-jeem`, `dh-dad`, `four-sheen`, `eight-ghain`, `apostrophe-ain`, `foreign-letters`
+  p = ⁧پ⁩ / v = ⁧ڤ⁩, word sets `greetings` and `blessings`). Presets in one `group` change the same combination;
   only the first enabled one applies. The user's own letter entry for a combination replaces a preset's.
 - Entries are validated by `shortcuts::parse_letter` / `parse_word` (Settings shows the reason); invalid
   entries in the file are skipped. At most 64 letter and 500 word shortcuts. They are compiled once when the
@@ -282,7 +282,7 @@ open-addressing table of `(fingerprint: u32, q: u8, order: u8)`; `≤ 600k` entr
    (and the "best" kind: Exact > Custom > Phrase > Completion > Oov).
 3. Sort by score, descending. Lexicon words come before OOV readings and completions, **except** that
    an OOV reading whose score beats the best word by `oov_lead_margin` (9.0) leads the list (2026-12:
-   `d'` → ض instead of the rare lexicon entry دع; tuned on dev splits, +2.0 pt top-1).
+   `d'` → ⁧ض⁩ instead of the rare lexicon entry ⁧دع⁩; tuned on dev splits, +2.0 pt top-1).
 4. **Sticky last choice**: if learning is readable and the user model has `last_choice(L) = w` with
    `count ≥ 1` and `neg(L,w) == 0` after that choice → move `w` to rank 1.
 5. Phrase `default=1` → rank 1 (after sticky), `default=0` → rank 2.
@@ -302,8 +302,8 @@ open-addressing table of `(fingerprint: u32, q: u8, order: u8)`; `≤ 600k` entr
 `LatinKey` = normalized buffer, lowercase ASCII, apostrophes kept (`3'ali` ≠ `3ali`, 2026-12), ≤ 32 bytes
 (longer ⇒ not learned).
 `WordRef` = the Arabic string (not a lexicon id — ids change between data builds). Since 2026-12 a
-**choice keeps the candidate exactly as it was listed** (tanween, sacred styling: شكرا vs شكراً, الله vs
-اللّه are different choices); `c(L,w)`, `c(w)` and `neg` compare base forms. Sticky (§8 step 4) moves the
+**choice keeps the candidate exactly as it was listed** (tanween, sacred styling: ⁧شكرا⁩ vs ⁧شكراً⁩, ⁧الله⁩ vs
+⁧اللّه⁩ are different choices); `c(L,w)`, `c(w)` and `neg` compare base forms. Sticky (§8 step 4) moves the
 candidate whose display text equals the choice, else the first with the same base form (records written
 before 2026-12 hold base forms). A choice longer than a journal record (84 bytes) is stored as its base form.
 
@@ -367,24 +367,24 @@ word) plus `KIND` bonus. Latin hints additionally act as exact phrase keys (rank
 
 ### 10.2 Sacred names (`style.allah_form`)
 Word set `SACRED = {الله, والله, بالله, تالله, فالله, لله, ولله, فلله, اللهم}` (exact base-form match),
-including inside phrase outputs (word by word). Transform: find the last `ل` that is followed by `ه`, insert:
-| style | inserted after that ل | example |
+including inside phrase outputs (word by word). Transform: find the last ⁧`ل`⁩ that is followed by ⁧`ه`⁩, insert:
+| style | inserted after that ⁧ل⁩ | example |
 |---|---|---|
-| `plain` | — | الله |
-| `shadda` (**default**) | U+0651 | اللّه |
-| `shadda_fatha` | U+0651 U+064E | اللَّه |
-| `shadda_dagger` | U+0651 U+0670 | اللّٰه |
+| `plain` | — | ⁧الله⁩ |
+| `shadda` (**default**) | U+0651 | ⁧اللّه⁩ |
+| `shadda_fatha` | U+0651 U+064E | ⁧اللَّه⁩ |
+| `shadda_dagger` | U+0651 U+0670 | ⁧اللّٰه⁩ |
 When style ≠ `plain`, the plain form is also offered as the next candidate.
 
 ### 10.3 Adverbial tanween (`style.adverbial_tanween = true` default)
-Lexicon words flagged `TANWEEN_FATH` (pipeline: ends in `ا`, and `count(word + U+064B) / count(word) ≥ 0.25`
-with ≥ 50 occurrences in approved corpora — e.g. شكراً، جداً، أهلاً، طبعاً، عفواً، أبداً، مثلاً، تقريباً، حالاً)
-get fathatan per `style.tanween_style`: `"on_alif"` (default: `شكراً` = … ر ا U+064B), `"before_alif"`
-(`شكرًا` = … ر U+064B ا), `"off"`. The un-tanweened form is **not** added as a separate candidate
+Lexicon words flagged `TANWEEN_FATH` (pipeline: ends in ⁧`ا`⁩, and `count(word + U+064B) / count(word) ≥ 0.25`
+with ≥ 50 occurrences in approved corpora — e.g. ⁧شكراً، جداً، أهلاً، طبعاً، عفواً، أبداً، مثلاً، تقريباً، حالاً⁩)
+get fathatan per `style.tanween_style`: `"on_alif"` (default: ⁧`شكراً` = … ر ا⁩ U+064B), `"before_alif"`
+(⁧`شكرًا` = … ر⁩ U+064B ⁧ا⁩), `"off"`. The un-tanweened form is **not** added as a separate candidate
 (same base form); the user can remove marks in the tashkeel editor.
 
 ### 10.4 Hamza style
-`style.hamza = "standard"` (default, lexicon spelling) | `"relaxed"` (map أ إ آ → ا in output; ؤ ئ ء unchanged).
+`style.hamza = "standard"` (default, lexicon spelling) | `"relaxed"` (map ⁧أ إ آ⁩ → ⁧ا⁩ in output; ⁧ؤ ئ ء⁩ unchanged).
 
 ### 10.5 Vocalized variants (quick picks)
 `DIAC` section: per word id up to 8 fully/partially vocalized spellings with `q` (from approved
@@ -401,11 +401,11 @@ Using the winning alignment (backpointers) of `L` to the candidate:
 4. Vowel rule with `α ∈ {ا, و, ي}` (long vowel) after letter `k` ⇒ fatha / damma / kasra on `k` respectively.
 5. Final `TANWEEN` rule ⇒ fathatan per §10.3 style.
 6. `style.vowel_harakat = "full"` additionally puts sukun on a consonant followed directly by another
-   consonant rule (not on the last letter, not on ا/و/ي/ى/ة, not on the article's ل).
-7. Never mark: the article's ا and ل; long-vowel letters; ى; ة.
-Examples (tests): `3allam → عَلَّم` (ع U+064E ل U+0651 U+064E م), `3ilm → عِلم` (light), `3ilm → عِلْم` (full),
-`madrase → مَدرَسة` (light: fatha on م and ر from the typed `a`s; nothing on د because no vowel was typed after it;
-the final `e` maps to ة, which is never marked).
+   consonant rule (not on the last letter, not on ⁧ا⁩/⁧و⁩/⁧ي⁩/⁧ى⁩/⁧ة⁩, not on the article's ⁧ل⁩).
+7. Never mark: the article's ⁧ا⁩ and ⁧ل⁩; long-vowel letters; ⁧ى⁩; ⁧ة⁩.
+Examples (tests): `3allam → عَلَّم` (⁧ع⁩ U+064E ⁧ل⁩ U+0651 U+064E ⁧م⁩), `3ilm → عِلم` (light), `3ilm → عِلْم` (full),
+`madrase → مَدرَسة` (light: fatha on ⁧م⁩ and ⁧ر⁩ from the typed `a`s; nothing on ⁧د⁩ because no vowel was typed after it;
+the final `e` maps to ⁧ة⁩, which is never marked).
 The harakat always follow the alignment that won for the chosen word, so they reflect what the user typed.
 
 ## 11. Public API (Rust; implemented as skeleton in `crates/t3a-engine/src/lib.rs`)

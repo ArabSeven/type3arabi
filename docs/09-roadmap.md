@@ -19,7 +19,7 @@ engine** (OOV path), a plain popup (GDI allowed at this stage), Space/Enter/Esc/
 tray mode icon, safe-passthrough guard. Spikes S1–S5 (`docs/02 §17`).
 Acceptance:
 - [ ] Appears as **AR – Type3arabi** after `regsvr32` + `InstallLayoutOrTip` on Win10 22H2 and Win11.
-- [ ] Types `7abibi` → حبيبي (seed OOV) in Notepad, Word, Chrome, Edge, Firefox, Teams, VS Code, Windows
+- [ ] Types `7abibi` → ⁧حبيبي⁩ (seed OOV) in Notepad, Word, Chrome, Edge, Firefox, Teams, VS Code, Windows
       Terminal, Start search, Settings search. Screenshots in `docs/evidence/M1/`.
 - [ ] Panic injected via a debug hotkey ⇒ host survives, TIP passes keys through.
 - [ ] Spike write-ups S1–S5 committed with decisions applied to docs (via ADR if a locked decision moves).
@@ -60,7 +60,7 @@ Acceptance:
 ## M5 — Tashkeel editor (≈4–5 days) · Docs: 05 §4–5, 03 §10
 Acceptance:
 - [ ] Editor per `docs/05 §4` (keyboard + mouse), quick picks incl. "from your typing".
-- [ ] `3allam` → Ctrl+Enter → عَلَّم; `allah` default → اللّه; `shukran` → شكراً (tests + screenshots).
+- [ ] `3allam` → Ctrl+Enter → ⁧عَلَّم⁩; `allah` default → ⁧اللّه⁩; `shukran` → ⁧شكراً⁩ (tests + screenshots).
 - [ ] Mark-order invariant holds for every editor path (property test on random edit sequences).
 
 ## M6 — Accuracy push (≈8–12 days) · Docs: 04 §6–9, 03 §7

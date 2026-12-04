@@ -356,7 +356,7 @@ Display attributes:
   `UIA_AutomationIdPropertyId = "IME_Candidate_Window"` (conversion list) — use
   `"IME_Prediction_Window"` only for a completions-only list; raise `UIA_MenuOpenedEventId` / `UIA_MenuClosedEventId`;
   each item's `Name` = candidate text; selection change raises `UIA_SelectionItem_ElementSelectedEventId`
-  with `IsSelected = TRUE`. `HelpText` = dialect/kind hint (e.g. "Latin", "اقتراح").
+  with `IsSelected = TRUE`. `HelpText` = dialect/kind hint (e.g. "Latin", "⁧اقتراح⁩").
 
 ## 10. Mode (Arabic ↔ Latin), toggle key, tray mode icon
 
@@ -374,13 +374,13 @@ Display attributes:
   - **On/off:** `[appearance] tray_icon` (docs/13, default `true`). Added in `ActivateEx` when on; whenever the TIP
     re-reads a changed config (start of a word, thread focus) it adds or removes the item to match (`sync_tray`),
     outside any state borrow. Removed in `Deactivate` (which also breaks the button → service reference cycle).
-  - **Icon** `102` ع (Arabic) / `103` A (Latin), Microsoft's black-and-white IME icon style
+  - **Icon** `102` ⁧ع⁩ (Arabic) / `103` A (Latin), Microsoft's black-and-white IME icon style
     (`res/make_icons.py`); `GetIcon` returns a new icon of `SM_CXSMICON` (×1.25 on the secure desktop). Every mode
     change (toggle key, Shift tap, click, menu) calls `OnUpdate(ICON|TOOLTIP|TEXT)`.
-  - **Tooltip** says what a click does and names the toggle key: "Type3arabi · Arabic (ع) · Click: Latin keyboard ·
+  - **Tooltip** says what a click does and names the toggle key: "Type3arabi · Arabic (⁧ع⁩) · Click: Latin keyboard ·
     Ctrl+Space: Latin letters" / "Type3arabi · Latin letters (A) · Click or Ctrl+Space: Arabic" (none ⇒ no key
-    part). Arabic UI: «اكتب عربي · عربي (ع) · نقرة: اللوحة اللاتينية · Ctrl+Space: حروف لاتينية».
-  - **Left click** (`traymenu::left_click`; `OnClick` runs in the focused app's thread): on ع, hand the app over to
+    part). Arabic UI: «⁧اكتب عربي · عربي (ع) · نقرة: اللوحة اللاتينية · ⁦Ctrl+Space⁩: حروف لاتينية⁩».
+  - **Left click** (`traymenu::left_click`; `OnClick` runs in the focused app's thread): on ⁧ع⁩, hand the app over to
     Windows' Latin keyboard — `traymenu::latin_layout` picks English first, else the first non-Arabic loaded layout,
     and the TIP posts `WM_INPUTLANGCHANGEREQUEST` to the root of the thread's focus window (else the foreground
     window), the request Windows' own switcher makes (R6). The mode stays Arabic for the way back; no Latin keyboard

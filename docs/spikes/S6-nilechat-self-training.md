@@ -31,15 +31,15 @@ Selection on **dev** splits; test reported once. Baseline = current release mode
 
 EGY dev has 2 words and EGY test 47 (LLM-annotated), so Egyptian cannot be measured on held-out data. Instead,
 2,500 frequent NileChat-EGY words that were **not** pseudo-labels were compared baseline vs. variant (top-1, EGY):
-~140–200 change. Many improve (feminine -a → ة: طلبة، مهمة، عالمية، دورة، نظرة، علامة; جسم; أوي; برة; مشاكل; طاقة;
-معاهم; الاطفال), but several of the most frequent words regress in **every** variant: `kaman → كماً` (كمان),
-`elly → إلي` (اللي, margin ≥ 3 variants), `bet → بة` (بيت), `wgod → وقد` (وجود), `teb2a → طبقة` (تبقى),
-`enno → أن` (أنه), `7agat → حاجة` (حاجات).
+~140–200 change. Many improve (feminine -a → ⁧ة: طلبة، مهمة، عالمية، دورة، نظرة، علامة⁩; ⁧جسم⁩; ⁧أوي⁩; ⁧برة⁩; ⁧مشاكل⁩; ⁧طاقة⁩;
+⁧معاهم⁩; ⁧الاطفال⁩), but several of the most frequent words regress in **every** variant: `kaman → كماً` (⁧كمان⁩),
+`elly → إلي` (⁧اللي⁩, margin ≥ 3 variants), `bet → بة` (⁧بيت⁩), `wgod → وقد` (⁧وجود⁩), `teb2a → طبقة` (⁧تبقى⁩),
+`enno → أن` (⁧أنه⁩), `7agat → حاجة` (⁧حاجات⁩).
 
 ## Answer
 Not shippable as is. Once Egyptian gets its own rows (≥ 50 weighted occurrences of a chunk), they are estimated from
 self-labels whose errors are systematic, not random: the EM credits the whole final `an` chunk to tanween words
-(`gedan → جدا`), while words like كمان align letter by letter; so the chunk's own distribution tips to ا+tanween. Even
+(`gedan → جدا`), while words like ⁧كمان⁩ align letter by letter; so the chunk's own distribution tips to ⁧ا⁩+tanween. Even
 labelling every frequent word with the model's own top-1 (margin 0) does not anchor it.
 
 ## Decision
