@@ -42,7 +42,9 @@ mod harness {
     use windows::Win32::System::LibraryLoader::LoadLibraryW;
     use windows::Win32::UI::HiDpi::GetDpiForWindow;
     use windows::Win32::UI::Input::KeyboardAndMouse::{
-        GetFocus, GetKeyboardState, MapVirtualKeyW, SetFocus, SetKeyboardState, MAPVK_VK_TO_VSC,
+        ActivateKeyboardLayout, GetFocus, GetKeyboardLayout, GetKeyboardLayoutList,
+        GetKeyboardState, MapVirtualKeyW, SetFocus, SetKeyboardState,
+        ACTIVATE_KEYBOARD_LAYOUT_FLAGS, HKL, MAPVK_VK_TO_VSC,
     };
     use windows::Win32::UI::TextServices::{
         CLSID_TF_ThreadMgr, ITfContext, ITfKeyEventSink, ITfLangBarItemButton, ITfLangBarItemMgr,
@@ -108,6 +110,8 @@ mod harness {
     fn vk_for(c: char) -> u16 {
         match c {
             'a'..='z' => c.to_ascii_uppercase() as u16,
+            'A'..='Z' => c as u16, // typed with Shift held (type_keys)
+            '\'' => 0xDE,          // VK_OEM_7 on US-style layouts
             '0'..='9' => c as u16,
             ' ' => 0x20,
             '\n' => 0x0D,
@@ -133,7 +137,7 @@ mod harness {
     const FOCUS_AWAY: char = '\u{E009}'; // focus leaves the field and comes back
 
     // The input-indicator (tray) button (docs/02 §10, docs/05 §6), driven as Windows drives it:
-    const TRAY_CLICK: char = '\u{E00A}'; // left click: Arabic <-> Latin
+    const TRAY_CLICK: char = '\u{E00A}'; // left click (on A: back to Arabic; on ع: check_click_hands_off)
     const TRAY_LATIN: char = '\u{E00B}'; // menu: Latin
     const TRAY_ARABIC: char = '\u{E00C}'; // menu: Arabic
     const TRAY_ALLAH_PLAIN: char = '\u{E00D}'; // menu: Diacritics > الله (writes config.toml)
@@ -302,16 +306,19 @@ mod harness {
         pump();
         let seen = MENU_SEEN.lock().unwrap().clone();
         println!("  tray menu: {seen:?}");
-        // 0 Arabic, 1 Latin, 2 sep, 3-6 Dialect/Typing/Diacritics/Learning, 7 sep,
-        // 8 Typing shortcuts…, 9 Settings…, 10 sep, 11 Hide this icon.
+        // 0 Arabic, 1 Latin letters, 2 Latin keyboard (Windows), 3 sep,
+        // 4-7 Dialect/Typing/Diacritics/Learning, 8 sep, 9 Typing shortcuts…, 10 Settings…, 11 sep,
+        // 12 Hide this icon.
         let subs: Vec<i32> = seen.iter().map(|l| l.3).collect();
-        let ok = seen.len() == 12
+        let ok = seen.len() == 13
             && seen[0].1
             && !seen[1].1
-            && subs == [0, 0, 0, 7, 5, 7, 2, 0, 0, 0, 0, 0]
-            && !seen[3].2
-            && !seen[9].2
-            && !seen[11].2;
+            && !seen[2].1
+            && seen[2].0.starts_with("Latin keyboard (Windows)")
+            && subs == [0, 0, 0, 0, 7, 5, 7, 2, 0, 0, 0, 0, 0]
+            && !seen[4].2
+            && !seen[10].2
+            && !seen[12].2;
         if ok {
             Ok(())
         } else {
@@ -336,7 +343,9 @@ mod harness {
             let tip = b.GetTooltipString().map_err(|e| format!("tooltip: {e}"))?;
             println!("  tray tooltip: {tip}");
             let tip = tip.to_string();
-            if !(tip.contains("Arabic") || tip.contains("عربي")) || !tip.contains("Ctrl+Space")
+            if !(tip.contains("Arabic") || tip.contains("عربي"))
+                || !tip.contains("Ctrl+Space")
+                || !tip.contains("Click: Latin keyboard")
             {
                 return Err(format!("tooltip: {tip}"));
             }
@@ -346,6 +355,143 @@ mod harness {
 
     /// "Typing shortcuts…" starts Settings on that page; "Hide this icon" removes the button and
     /// writes `tray_icon = false`; turning it back on in config.toml brings it back at the next word.
+    /// The mode is shared (docs/02 §10): a second "app" (another TSF thread with its own Type3arabi
+    /// instance) follows a click on this thread's tray button, and back. This is the taskbar case:
+    /// the click may run in another thread than the field being typed in.
+    fn check_shared_mode(tm: &ITfThreadMgr) -> Result<(), String> {
+        use std::sync::mpsc;
+        let (to_b, from_a) = mpsc::channel::<()>();
+        let (to_a, from_b) = mpsc::channel::<Result<String, String>>();
+        let b = std::thread::spawn(move || unsafe {
+            let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+            let run = || -> Result<(), String> {
+                let tm: ITfThreadMgr =
+                    CoCreateInstance(&CLSID_TF_ThreadMgr, None, CLSCTX_INPROC_SERVER)
+                        .map_err(|e| format!("B thread mgr: {e}"))?;
+                let tid = tm.Activate().map_err(|e| format!("B activate: {e}"))?;
+                let tip: ITfTextInputProcessor = TextService::new().expect("service").into();
+                tip.Activate(&tm, tid).map_err(|e| format!("B tip: {e}"))?;
+                let tooltip = |tm: &ITfThreadMgr| {
+                    tray_button(tm)
+                        .and_then(|b| b.GetTooltipString().ok())
+                        .map(|t| t.to_string())
+                        .unwrap_or_default()
+                };
+                let _ = to_a.send(Ok(tooltip(&tm)));
+                for _ in 0..2 {
+                    // Wait for A's click, pumping like a UI thread, then report B's mode.
+                    loop {
+                        pump();
+                        if from_a.try_recv().is_ok() {
+                            break;
+                        }
+                        std::thread::sleep(std::time::Duration::from_millis(10));
+                    }
+                    for _ in 0..30 {
+                        pump();
+                        std::thread::sleep(std::time::Duration::from_millis(10));
+                    }
+                    let _ = to_a.send(Ok(tooltip(&tm)));
+                }
+                let _ = tip.Deactivate();
+                let _ = tm.Deactivate();
+                Ok(())
+            };
+            if let Err(e) = run() {
+                let _ = to_a.send(Err(e));
+            }
+        });
+        let recv = || {
+            let t0 = std::time::Instant::now();
+            loop {
+                pump();
+                if let Ok(r) = from_b.try_recv() {
+                    return r;
+                }
+                if t0.elapsed() > std::time::Duration::from_secs(10) {
+                    return Err("B did not answer".into());
+                }
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+        };
+        let start = recv()?;
+        let button = tray_button(tm).ok_or("no tray button")?;
+        let mut seen = vec![start];
+        // Latin letters, then Arabic, from the menu (a left click on ع hands the app to Windows'
+        // Latin keyboard instead: check_click_hands_off).
+        for cmd in [2, 1] {
+            unsafe { button.OnMenuSelect(cmd) }.map_err(|e| format!("menu {cmd}: {e}"))?;
+            pump();
+            let _ = to_b.send(());
+            seen.push(recv()?);
+        }
+        let _ = b.join();
+        println!("  shared mode, the other app's tooltip: {seen:?}");
+        let latin = |t: &str| t.contains("Latin letters (A)") || t.contains("حروف لاتينية (A)");
+        if latin(&seen[0]) || !latin(&seen[1]) || latin(&seen[2]) {
+            return Err("the other app did not follow the click".into());
+        }
+        Ok(())
+    }
+
+    /// Regression (Owner 2026-12-04): a left click on ع must switch this app to Windows' own Latin
+    /// keyboard (English first), so direction and caret follow; a click on A comes back to Arabic.
+    /// Runs last: it changes this thread's keyboard layout (restored after).
+    fn check_click_hands_off(tm: &ITfThreadMgr) -> Result<(), String> {
+        let button = tray_button(tm).ok_or("no tray button")?;
+        let lang = || unsafe { GetKeyboardLayout(0) }.0 as usize & 0xFFFF;
+        let before = unsafe { GetKeyboardLayout(0) };
+        let mut list = [HKL::default(); 64];
+        let n = unsafe { GetKeyboardLayoutList(Some(&mut list)) } as usize;
+        let english = list[..n].iter().any(|h| h.0 as usize & 0x3FF == 0x09);
+        // Start from an Arabic keyboard, as in a real app running Type3arabi.
+        let Some(arabic) = list[..n]
+            .iter()
+            .copied()
+            .find(|h| h.0 as usize & 0x3FF == 0x01)
+        else {
+            println!("  no Arabic keyboard loaded in this session: hand-off not checked");
+            return Ok(());
+        };
+        let _ = unsafe { ActivateKeyboardLayout(arabic, ACTIVATE_KEYBOARD_LAYOUT_FLAGS(0)) };
+        let tooltip = || {
+            unsafe { button.GetTooltipString() }
+                .map(|t| t.to_string())
+                .unwrap_or_default()
+        };
+        // From Latin letters (A), a click comes back to Arabic inside Type3arabi.
+        unsafe { button.OnMenuSelect(2) }.map_err(|e| format!("menu Latin: {e}"))?;
+        unsafe { button.OnClick(TF_LBI_CLK_LEFT, POINT { x: 0, y: 0 }, &RECT::default()) }
+            .map_err(|e| format!("click on A: {e}"))?;
+        pump();
+        if !tooltip().contains("Arabic (ع)") {
+            return Err(format!(
+                "a click on A did not come back to Arabic: {}",
+                tooltip()
+            ));
+        }
+        // From Arabic (ع), a click hands the app to the Windows Latin keyboard.
+        unsafe { button.OnClick(TF_LBI_CLK_LEFT, POINT { x: 0, y: 0 }, &RECT::default()) }
+            .map_err(|e| format!("click on ع: {e}"))?;
+        for _ in 0..20 {
+            pump();
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        let after = lang();
+        println!(
+            "  click on ع: keyboard {:04X} -> {after:04X}",
+            arabic.0 as usize & 0xFFFF
+        );
+        let _ = unsafe { ActivateKeyboardLayout(before, ACTIVATE_KEYBOARD_LAYOUT_FLAGS(0)) };
+        if after & 0x3FF == 0x01 {
+            return Err("the app is still on an Arabic keyboard".into());
+        }
+        if english && after & 0x3FF != 0x09 {
+            return Err(format!("not English although it is installed: {after:04X}"));
+        }
+        Ok(())
+    }
+
     fn check_tray_settings_and_hide(
         tm: &ITfThreadMgr,
         sink: &ITfKeyEventSink,
@@ -522,8 +668,9 @@ mod harness {
                 }
                 _ => {}
             }
-            let shift = c == SHIFT_SPACE;
-            let (w, l) = key(if shift { 0x20 } else { vk_for(c) });
+            // Shift+Space, and capital letters typed as real keys with Shift held (Oscar 2026-12-02).
+            let shift = c == SHIFT_SPACE || c.is_ascii_uppercase();
+            let (w, l) = key(if c == SHIFT_SPACE { 0x20 } else { vk_for(c) });
             let mut saved = [0u8; 256];
             if shift {
                 unsafe {
@@ -572,7 +719,10 @@ mod harness {
     /// The TIP's config inside the harness sandbox. Learning off: scenarios must not depend on each
     /// other's commits (sticky choices). Fixed dialect: with `auto`, earlier scenarios would shift the
     /// dialect estimate and reorder later lists.
-    const HARNESS_CONFIG: &str = "[learning]\nenabled = false\n\n[dialect]\nprofile = \"LEV\"\n";
+    /// Typing shortcuts (docs/03 §6.7): a preset (x = ش), the user's own letter shortcut over it
+    /// (x = خ wins) and a word shortcut. No other scenario types x or ya5.
+    const HARNESS_CONFIG: &str = "[learning]\nenabled = false\n\n[dialect]\nprofile = \"LEV\"\n\n\
+        [shortcuts]\npresets = [\"x-sheen\"]\nletters = [\"x=خ\"]\nwords = [\"ya5=يا أخي\"]\n";
 
     /// Text of the 2nd candidate for `word` under HARNESS_CONFIG, as the TIP would commit it.
     fn second_candidate(word: &str, dat: &std::path::Path) -> String {
@@ -639,6 +789,8 @@ mod harness {
             HARNESS_CONFIG,
         );
         std::env::set_var("LOCALAPPDATA", &sandbox);
+        // Never switch the signed-in user's real Arabic/Latin mode (a per-process shared-mode compartment).
+        std::env::set_var("T3A_MODE_ISOLATE", "1");
         // The TIP starts "Type3arabi Settings.exe" found next to its module (here, this exe).
         let stand_in = std::env::current_exe()
             .map(|p| p.with_file_name("Type3arabi Settings.exe"))
@@ -782,12 +934,21 @@ mod harness {
                 ("mar7aba ", "مرحباً "), // U+0645 U+0631 U+062D U+0628 U+0627 U+064B
                 ("shukran ", "شكراً "),  // U+0634 U+0643 U+0631 U+0627 U+064B
                 ("allah ", "اللّه "),    // U+0627 U+0644 U+0644 U+0651 U+0647
-                // Tray button (docs/05 §6): a click switches to Latin (letters go in as typed), a
-                // second click back to Arabic; the menu's Latin / Arabic items do the same; a style
+                // Tray button (docs/05 §6): the menu's Latin letters item (letters go in as typed),
+                // then a click on A back to Arabic; the menu's Arabic item does the same; a style
                 // chosen in the menu applies from the next word (and is set back).
-                ("\u{E00A}hello\u{E00A}mar7aba ", "helloمرحباً "),
+                ("\u{E00B}hello\u{E00A}mar7aba ", "helloمرحباً "),
                 ("\u{E00B}hello\u{E00C}shukran ", "helloشكراً "), // U+0634 U+0643 U+0631 U+0627 U+064B
                 ("\u{E00D}allah \u{E00E}allah ", "الله اللّه "), // U+0627 U+0644 U+0644 U+0647 / +U+0651
+                // Real keys as Oscar typed them (2026-12-02): Shift for the emphatic capitals, the
+                // apostrophe key for 7' / d' (docs/03 §3 step 2a; is_token_char keeps ').
+                ("7'abar ", "خبر "), // U+062E U+0628 U+0631
+                ("Sout ", "صوت "),   // U+0635 U+0648 U+062A
+                ("d'aif ", "ضيف "),  // U+0636 U+064A U+0641
+                ("Talab ", "طلب "),  // U+0637 U+0644 U+0628
+                // Typing shortcuts from config.toml: the user's letter beats the preset; a word.
+                ("xaled ", "خالد "), // U+062E U+0627 U+0644 U+062F
+                ("ya5 ", "يا أخي "), // U+064A U+0627 U+0020 U+0623 U+062E U+064A
                 ("mar7\x08\x08\x08\x08", ""),
                 ("hello\x1B", "hello"),
                 ("3arabi\n", "عربي"), // U+0639 U+0631 U+0628 U+064A
@@ -929,11 +1090,24 @@ mod harness {
                 }
             }
 
+            if let Err(e) = check_shared_mode(&tm) {
+                println!("FAIL: shared mode: {e}");
+                failures += 1;
+            } else {
+                println!("PASS shared mode: a click here switches the other app too");
+            }
             if let Err(e) = check_tray_settings_and_hide(&tm, &sink, &ctx) {
                 println!("FAIL: tray Settings/Hide: {e}");
                 failures += 1;
             } else {
                 println!("PASS tray: Typing shortcuts… opens Settings there; Hide; back on");
+            }
+
+            if let Err(e) = check_click_hands_off(&tm) {
+                println!("FAIL: click on ع: {e}");
+                failures += 1;
+            } else {
+                println!("PASS click on ع: Windows' Latin keyboard (English first); on A: Arabic");
             }
 
             let _ = tip.Deactivate();

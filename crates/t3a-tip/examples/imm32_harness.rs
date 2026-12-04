@@ -308,6 +308,8 @@ mod harness {
     fn vk_for(c: char) -> u16 {
         match c {
             'a'..='z' => c.to_ascii_uppercase() as u16,
+            'A'..='Z' => c as u16, // sent with Shift held (send_key)
+            '\'' => 0xDE,          // VK_OEM_7 on US-style layouts
             '0'..='9' => c as u16,
             ' ' => 0x20,
             '\n' => 0x0D,
@@ -320,18 +322,17 @@ mod harness {
 
     /// A real keystroke (ImmProcessKey → CUAS → the TIP, as in an app). Only while our window is the
     /// foreground window, so no key can ever land in another app.
-    fn send_key(app: HWND, vk: u16) -> bool {
+    fn send_key(app: HWND, vk: u16, shift: bool) -> bool {
         unsafe {
             if GetForegroundWindow() != app {
                 return false;
             }
-            let scan = MapVirtualKeyW(vk as u32, MAPVK_VK_TO_VSC) as u16;
-            let ki = |up: bool| INPUT {
+            let ki = |vk: u16, up: bool| INPUT {
                 r#type: INPUT_KEYBOARD,
                 Anonymous: INPUT_0 {
                     ki: KEYBDINPUT {
                         wVk: VIRTUAL_KEY(vk),
-                        wScan: scan,
+                        wScan: MapVirtualKeyW(vk as u32, MAPVK_VK_TO_VSC) as u16,
                         dwFlags: if up {
                             KEYEVENTF_KEYUP
                         } else {
@@ -341,7 +342,13 @@ mod harness {
                     },
                 },
             };
-            SendInput(&[ki(false), ki(true)], std::mem::size_of::<INPUT>() as i32) == 2
+            // Capitals as a person types them: Shift down, the letter, Shift up (Oscar 2026-12-02).
+            let keys: Vec<INPUT> = if shift {
+                vec![ki(0x10, false), ki(vk, false), ki(vk, true), ki(0x10, true)]
+            } else {
+                vec![ki(vk, false), ki(vk, true)]
+            };
+            SendInput(&keys, std::mem::size_of::<INPUT>() as i32) as usize == keys.len()
         }
     }
 
@@ -563,6 +570,8 @@ mod harness {
                 "[learning]\nenabled = false\n\n[dialect]\nprofile = \"LEV\"\n",
             );
             std::env::set_var("LOCALAPPDATA", &sandbox);
+            // Never switch the signed-in user's real Arabic/Latin mode (a per-process shared-mode compartment).
+            std::env::set_var("T3A_MODE_ISOLATE", "1");
             dll = Some(copy);
         }
         // Watchdog: a key that never returns (the TIP blocked inside the host) is a frozen app too.
@@ -697,6 +706,10 @@ mod harness {
                 ("3arabi\n", "عربي"),            // U+0639 U+0631 U+0628 U+064A
                 ("shukran\ta\n", "شَكراً"),        // U+0634 U+064E U+0643 U+0631 U+0627 U+064B
                 ("shukran\t\u{E005}\n", "شُكراً"), // U+0634 U+064F U+0643 U+0631 U+0627 U+064B
+                // Oscar's keys (2026-12-02): Shift capitals and the apostrophe key.
+                ("Sout ", "صوت "),   // U+0635 U+0648 U+062A U+0020
+                ("7'abar ", "خبر "), // U+062E U+0628 U+0631 U+0020
+                ("d'aif ", "ضيف "),  // U+0636 U+064A U+0641 U+0020
             ];
             let rounds: usize = std::env::var("T3A_ROUNDS")
                 .ok()
@@ -730,7 +743,7 @@ mod harness {
                             }
                             continue;
                         }
-                        if !send_key(h, vk_for(c)) {
+                        if !send_key(h, vk_for(c), c.is_ascii_uppercase()) {
                             println!("ABORT: the harness window is not the foreground window; no key sent");
                             return 30;
                         }
