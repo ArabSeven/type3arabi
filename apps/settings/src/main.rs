@@ -20,6 +20,8 @@ struct Settings {
     key_commit_harakat: String,
     /// The ع / A mode icon and its menu in the taskbar (docs/05 §6).
     tray_icon: bool,
+    /// The always-visible Type3arabi switch icon (companion, docs/05 §6.2).
+    switch_icon: bool,
     // Typing
     inline_preview: String,
     candidates_per_page: i64,
@@ -56,6 +58,7 @@ impl From<&Config> for Settings {
             key_open_tashkeel: c.key_open_tashkeel.clone(),
             key_commit_harakat: c.key_commit_harakat.clone(),
             tray_icon: c.tray_icon,
+            switch_icon: c.switch_icon,
             inline_preview: c.inline_preview.clone(),
             candidates_per_page: c.candidates_per_page,
             predictive_completions: c.predictive_completions,
@@ -303,6 +306,7 @@ fn save_settings(settings: Settings) -> Result<(), Vec<String>> {
     c.dialect_profile = s.dialect_profile;
     c.show_dialect_badge = s.show_dialect_badge;
     c.tray_icon = s.tray_icon;
+    c.switch_icon = s.switch_icon;
     c.allah_form = s.allah_form;
     c.adverbial_tanween = s.adverbial_tanween;
     c.hamza = s.hamza;
@@ -623,24 +627,28 @@ fn about() -> About {
 }
 
 /// Tell the companion (`t3a-hotkey`) to re-read the config, or start it if it is needed and not
-/// running: it handles the global hotkey and the check for stray keyboards (docs/02 §2 step 4, §11).
+/// running: it handles the global hotkey, the switch icon and the check for stray keyboards
+/// (docs/02 §2 step 4, §11; docs/05 §6.2).
 fn notify_companion(c: &Config) {
-    let enabled = c.global_hotkey_enabled || c.remove_stray_keyboards;
+    let enabled = c.global_hotkey_enabled || c.remove_stray_keyboards || c.switch_icon;
     #[cfg(windows)]
     {
         use windows::core::{w, PCWSTR};
         use windows::Win32::Foundation::{LPARAM, WPARAM};
         use windows::Win32::UI::WindowsAndMessaging::{
-            FindWindowExW, PostMessageW, HWND_MESSAGE, WM_APP,
+            FindWindowExW, FindWindowW, PostMessageW, HWND_MESSAGE, WM_APP,
         };
-        // SAFETY: find the companion's message-only window and post it a private message.
+        // SAFETY: find the companion's window and post it a private message. Since 1.1.5 it is a
+        // hidden top-level window (it owns the switch icon); before, a message-only one.
         let found = unsafe {
-            FindWindowExW(
-                Some(HWND_MESSAGE),
-                None,
-                w!("Type3arabi_Hotkey"),
-                PCWSTR::null(),
-            )
+            FindWindowW(w!("Type3arabi_Hotkey"), PCWSTR::null()).or_else(|_| {
+                FindWindowExW(
+                    Some(HWND_MESSAGE),
+                    None,
+                    w!("Type3arabi_Hotkey"),
+                    PCWSTR::null(),
+                )
+            })
         };
         match found {
             Ok(h) => unsafe {
@@ -712,11 +720,14 @@ mod tests {
     fn tray_switch_round_trips() {
         let c = Config {
             tray_icon: false,
+            switch_icon: false,
             ..Default::default()
         };
         let s = Settings::from(&c);
-        assert!(!s.tray_icon);
-        assert!(!Config::parse(&c.to_toml()).0.tray_icon);
+        assert!(!s.tray_icon && !s.switch_icon);
+        let back = Config::parse(&c.to_toml()).0;
+        assert!(!back.tray_icon && !back.switch_icon);
+        assert!(Config::default().switch_icon); // on unless the user hides it
     }
 
     /// Regression (Owner, 2026-09-25): Ctrl+C was accepted as the global hotkey.
