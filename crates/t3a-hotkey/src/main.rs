@@ -306,6 +306,9 @@ mod win {
                                 switch_icon::open_settings(Some("shortcuts"))
                             }
                             Some(switcher::CMD_SETTINGS) => switch_icon::open_settings(None),
+                            Some(switcher::CMD_KEEP_VISIBLE) => {
+                                switch_icon::open_taskbar_settings()
+                            }
                             Some(switcher::CMD_HIDE) => {
                                 hide_icon();
                                 sync_icon(h, false);

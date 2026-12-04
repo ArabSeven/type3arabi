@@ -451,11 +451,13 @@ fn transfer_history() -> Vec<Transfer> {
 }
 
 /// The only pages Settings may open, in the default browser (never inside the app; no other URL).
-const LINKS: [&str; 4] = [
+const LINKS: [&str; 5] = [
     "https://buymeacoffee.com/hassanobaida",
     "https://linktr.ee/hassanobaida",
     "https://type3arabi.com/",
     "https://github.com/ArabSeven/type3arabi",
+    // Windows' Taskbar page ("Other system tray icons"): only the user can keep our icon visible.
+    "ms-settings:taskbar",
 ];
 
 #[tauri::command]

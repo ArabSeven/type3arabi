@@ -14,6 +14,8 @@ pub mod switcher {
     pub const CMD_SHORTCUTS: u32 = 2;
     pub const CMD_SETTINGS: u32 = 3;
     pub const CMD_HIDE: u32 = 4;
+    /// Open Windows' taskbar settings, where only the user can move the icon out of the overflow.
+    pub const CMD_KEEP_VISIBLE: u32 = 5;
     /// A separator in `menu`.
     pub const SEPARATOR: u32 = 0;
 
@@ -53,6 +55,13 @@ pub mod switcher {
             (CMD_SHORTCUTS, t("Typing shortcuts…", "اختصارات الكتابة…")),
             (CMD_SETTINGS, t("Settings…", "الإعدادات…")),
             (SEPARATOR, String::new()),
+            (
+                CMD_KEEP_VISIBLE,
+                t(
+                    "Keep this icon on the taskbar…",
+                    "إبقاء هذه الأيقونة ظاهرة في شريط المهام…",
+                ),
+            ),
             (CMD_HIDE, t("Hide this icon", "إخفاء هذه الأيقونة")),
         ]
     }
@@ -258,6 +267,7 @@ mod tests {
             )
         );
         assert_eq!(m.last().unwrap().0, CMD_HIDE);
+        assert!(m.iter().any(|(c, _)| *c == CMD_KEEP_VISIBLE));
         // One label language per menu: no English words in the Arabic one.
         assert!(menu(true, None)
             .iter()

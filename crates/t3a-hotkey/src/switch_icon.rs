@@ -12,7 +12,9 @@
 //! overflow (^); only the user can pin one to the taskbar, so the docs say how.
 //! Right click: a short menu (switch, Typing shortcuts…, Settings…, Hide this icon).
 use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU32, AtomicU64, Ordering};
-use t3a_hotkey::switcher::{self, CMD_HIDE, CMD_SETTINGS, CMD_SHORTCUTS, CMD_SWITCH, SEPARATOR};
+use t3a_hotkey::switcher::{
+    self, CMD_HIDE, CMD_KEEP_VISIBLE, CMD_SETTINGS, CMD_SHORTCUTS, CMD_SWITCH, SEPARATOR,
+};
 use windows::core::{w, BOOL, PCWSTR};
 use windows::Win32::Foundation::{HWND, LPARAM, RECT, WPARAM};
 use windows::Win32::Globalization::GetUserDefaultUILanguage;
@@ -357,9 +359,37 @@ pub fn menu(hwnd: HWND, x: i32, y: i32, hotkey: Option<&str>) -> Option<u32> {
         let _ = PostMessageW(Some(hwnd), WM_NULL, WPARAM(0), LPARAM(0));
         let _ = DestroyMenu(menu);
         let cmd = cmd.0 as u32;
-        [CMD_SWITCH, CMD_SHORTCUTS, CMD_SETTINGS, CMD_HIDE]
-            .contains(&cmd)
-            .then_some(cmd)
+        [
+            CMD_SWITCH,
+            CMD_SHORTCUTS,
+            CMD_SETTINGS,
+            CMD_KEEP_VISIBLE,
+            CMD_HIDE,
+        ]
+        .contains(&cmd)
+        .then_some(cmd)
+    }
+}
+
+/// Open Windows' Taskbar settings ("Other system tray icons"): Windows lets only the user move a
+/// notification icon out of the overflow, so this is the whole help we give (docs/05 §6.2; never
+/// the undocumented `NotifyIconSettings` registry).
+pub fn open_taskbar_settings() {
+    use windows::Win32::UI::Shell::ShellExecuteW;
+    use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+    // SAFETY: ShellExecuteW with static NUL-terminated strings.
+    let r = unsafe {
+        ShellExecuteW(
+            None,
+            w!("open"),
+            w!("ms-settings:taskbar"),
+            None,
+            None,
+            SW_SHOWNORMAL,
+        )
+    };
+    if r.0 as isize <= 32 {
+        t3a_paths::log_error("switch icon: could not open the taskbar settings");
     }
 }
 
