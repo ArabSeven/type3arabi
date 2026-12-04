@@ -6,8 +6,11 @@
 # Steps:
 #   1. Build the x64 + x86 TIP DLLs as the current (non-admin) user, into target\tip so the DLLs
 #      Windows keeps loaded are never the ones cargo rebuilds.
-#   2. Elevate and copy DLLs + type3arabi.dat to %ProgramFiles%\Type3arabi (readable by every app,
-#      including sandboxed ones), then register the COM server / TSF profile from there.
+#   2. Elevate and copy DLLs + type3arabi.dat + the companion (t3a-hotkey.exe) + the Settings app + the
+#      notices to %ProgramFiles%\Type3arabi (readable by every app, including sandboxed ones), then register
+#      the COM server / TSF profile from there. Dev leftovers go too: renamed locked DLLs are deleted at the
+#      next restart, and Windows' notification-icon entries for companions run from this repository
+#      (one per exe path, all named alike under Taskbar > Other system tray icons) are removed.
 #   3. Configure the user's language list: ar-SA with only the Type3arabi keyboard.
 #
 # Run from the repository root:
@@ -44,6 +47,14 @@ if (-not $Elevated) {
             if ($LASTEXITCODE -ne 0) { throw "x64 build failed" }
             cargo build -p t3a-tip --release --target i686-pc-windows-msvc --target-dir $BuildDir
             if ($LASTEXITCODE -ne 0) { throw "x86 build failed" }
+            Write-Host "      Building the companion and the Settings app..." -ForegroundColor Yellow
+            cargo build -p t3a-hotkey --release --target x86_64-pc-windows-msvc --target-dir $BuildDir
+            if ($LASTEXITCODE -ne 0) { throw "companion build failed" }
+            Push-Location (Join-Path $RepoRoot "apps\settings")
+            cargo build --release --target-dir (Join-Path $RepoRoot "target\settings")
+            $code = $LASTEXITCODE
+            Pop-Location
+            if ($code -ne 0) { throw "Settings build failed" }
         }
         $dat = Join-Path $RepoRoot "target\type3arabi.dat"
         if (-not (Test-Path $dat)) {
@@ -55,14 +66,23 @@ if (-not $Elevated) {
         Pop-Location
     }
 
+    # The companion holds its exe open: stop it now, start the new one (as this user, never elevated) after.
+    Get-Process t3a-hotkey -ErrorAction SilentlyContinue | Stop-Process -Force
     if (Test-Admin) {
         & $PSCommandPath -Elevated -SkipBuild
-        exit $LASTEXITCODE
+        $code = $LASTEXITCODE
+    } else {
+        Write-Host "Requesting administrator rights to register the input method..." -ForegroundColor Cyan
+        $argList = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "`"$PSCommandPath`"", "-Elevated", "-SkipBuild")
+        $proc = Start-Process powershell.exe -ArgumentList $argList -Verb RunAs -Wait -PassThru
+        $code = $proc.ExitCode
     }
-    Write-Host "Requesting administrator rights to register the input method..." -ForegroundColor Cyan
-    $argList = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "`"$PSCommandPath`"", "-Elevated", "-SkipBuild")
-    $proc = Start-Process powershell.exe -ArgumentList $argList -Verb RunAs -Wait -PassThru
-    exit $proc.ExitCode
+    $companion = Join-Path $InstallDir "t3a-hotkey.exe"
+    if ($code -eq 0 -and (Test-Path $companion)) {
+        # Through Explorer, so it runs un-elevated in this desktop session like at sign-in.
+        Start-Process explorer.exe -ArgumentList "`"$companion`""
+    }
+    exit $code
 }
 
 # ---------------------------------------------------------------------------------------------
@@ -92,8 +112,29 @@ try {
     Copy-Replacing $srcX64 $dstX64
     Copy-Replacing $srcX86 $dstX86
     Copy-Replacing $srcDat (Join-Path $InstallDir "type3arabi.dat")
+    $srcHotkey = Join-Path $BuildDir "x86_64-pc-windows-msvc\release\t3a-hotkey.exe"
+    $srcSettings = Join-Path $RepoRoot "target\settings\release\type3arabi-settings.exe"
+    if (Test-Path $srcHotkey) { Copy-Replacing $srcHotkey (Join-Path $InstallDir "t3a-hotkey.exe") }
+    if (Test-Path $srcSettings) { Copy-Replacing $srcSettings (Join-Path $InstallDir "Type3arabi Settings.exe") }
+    foreach ($pair in @(@("NOTICE.md", "NOTICE.md"), @("DATASETS.md", "DATASETS.md"), @("COPYRIGHT.md", "COPYRIGHT.md"),
+                        @("LICENSE", "LICENSE.txt"))) {
+        Copy-Item (Join-Path $RepoRoot $pair[0]) (Join-Path $InstallDir $pair[1]) -Force
+    }
+    # Renamed DLLs still loaded by running apps: delete now, else at the next restart (MoveFileEx).
+    Add-Type -Namespace T3A -Name Fs -MemberDefinition '[DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] public static extern bool MoveFileExW(string from, string to, int flags);'
     Get-ChildItem $InstallDir -Recurse -Filter "*.old-*" | ForEach-Object {
-        try { Remove-Item $_.FullName -Force } catch { }
+        try { Remove-Item $_.FullName -Force -ErrorAction Stop }
+        catch { [void][T3A.Fs]::MoveFileExW($_.FullName, $null, 4) }  # MOVEFILE_DELAY_UNTIL_REBOOT
+    }
+    # Windows keeps one "Other system tray icons" entry per exe path; companions run from this repository
+    # (target\...) leave entries named like the installed one. Remove those (never the installed one's).
+    $repo = $RepoRoot.TrimEnd("\") + "\"
+    Get-ChildItem "HKCU:\Control Panel\NotifyIconSettings" -ErrorAction SilentlyContinue | ForEach-Object {
+        $exe = (Get-ItemProperty $_.PSPath -ErrorAction SilentlyContinue).ExecutablePath
+        if ($exe -and $exe.StartsWith($repo, [StringComparison]::OrdinalIgnoreCase) -and $exe -like "*t3a-hotkey.exe") {
+            Remove-Item $_.PSPath -Recurse -Force
+            Write-Host "      Removed the tray entry of a development build: $exe"
+        }
     }
 
     Write-Host "[3/4] Registering the input method (one Arabic profile)..." -ForegroundColor Yellow
