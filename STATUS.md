@@ -13,6 +13,22 @@ Remaining for M7 acceptance: an Owner-run install/upgrade/uninstall of the MSI (
 still needs the Owner's runs. **Next gate: the Owner's manual test of 1.0.0-rc.2.** Only after that: public
 repository, public unsigned release, SignPath inquiry, signing workflow, Microsoft Store (Owner, 2026-09-25).
 
+## Work 2026-12-04 (cont. 2): "keep visible" guidance, one entry under Other system tray icons
+Owner: rename the item to "Keep icon always visible in taskbar"; the Taskbar page gave no guidance; no Type3arabi in
+the list, but two "Type3arabi global hotkey companion" entries. Done (D82):
+- Windows lists a notification icon under the exe's FileDescription, one entry per executable path
+  (`HKCU\Control Panel\NotifyIconSettings`, read-only check). This PC had three: `target\staging\release`,
+  `target\release` (dev runs) and Program Files. **Dev PC only**: a release installs one path (MSI `INSTALLFOLDER`,
+  upgrades keep it) and 1.1.4's companion has no notification icon at all (`git grep Shell_NotifyIcon v1.1.4`: none).
+- FileDescription is now "Type3arabi" (was "Type3arabi global hotkey companion"; installed exe verified).
+- Menu item renamed "Keep icon always visible in taskbar…" / «إبقاء الأيقونة ظاهرة دائماً في شريط المهام…»; before
+  opening `ms-settings:taskbar` it shows a notification from the icon with the steps (expand "Other system tray
+  icons", switch Type3arabi on). The Settings link text says the same.
+- Gates: fmt; clippy hotkey x64 + i686; `cargo test --workspace` green (hotkey 7 incl. the steps text/length test).
+  Installed `t3a-hotkey.exe` and `Type3arabi Settings.exe` hashes = build; companion restarted.
+**Not verified by the agent:** the notification and the renamed entry on the real taskbar (right-click is not allowed
+for the agent); the two dev-path entries stay until removed (Owner).
+
 ## Work 2026-12-04 (cont.): Owner test of the tray build — shortcuts, keeping the icon in sight
 Owner: the ع click hand-off works (ع gives way to ENG; our icon stays and switches back). Asked (1) can our icon stay
 next to the language indicator without breaking Windows' rules or ours, (2) `msk` (greetings preset) gave مسك.
@@ -634,6 +650,8 @@ and active". Gate E2 numbers were near-reproducible (86.0% vs 86.4% claimed; eva
 | O18 | Contact channel: the site lists GitHub issues + Linktree; add a public email address? | No email published |
 
 ## Agent decisions (one line each: what, why)
+- D82: The companion's FileDescription is the product name ("Type3arabi"): Windows shows it in Other system tray
+  icons and Task Manager. "Keep icon always visible" explains the steps by a notification (no deep link exists).
 - D81: Settings tracks unsaved edits against the loaded/saved state (not the live form object) and never reloads
   over them; explicit Save kept (no autosave redesign; Owner: keep scope).
 - D80: Keeping the switch icon visible = a door to Windows' own Taskbar settings (menu + Settings link), never a

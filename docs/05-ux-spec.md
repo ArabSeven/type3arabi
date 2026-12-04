@@ -249,12 +249,13 @@ Win+Space nor Ctrl+Alt+A has nothing to click (GitHub issue #1; Owner 2026-12-04
   keyboard is active. Tooltip: "Type3arabi: click to type Arabic, click again to switch back (Ctrl+Alt+A)".
 - **Left click**: back to the app the user was in, switched to Type3arabi; if it already uses Type3arabi, back to
   its previous keyboard (English first). The same switch as the global hotkey.
-- **Right click**: Switch to or from Type3arabi (Ctrl+Alt+A) · Typing shortcuts… · Settings… · Keep this icon on the
+- **Right click**: Switch to or from Type3arabi (Ctrl+Alt+A) · Typing shortcuts… · Settings… · Keep icon always visible in
   taskbar… · Hide this icon.
 - New icons start behind the ^ arrow, and only the user can move one out (Microsoft: "Only the user can promote an
   icon from the overflow"). So we never write Windows' undocumented `NotifyIconSettings\IsPromoted`, never nag, and
-  give two doors to Windows' own page (`ms-settings:taskbar` → Other system tray icons → Type3arabi): "Keep this
-  icon on the taskbar…" in its menu and a link under its switch in Settings. Dragging it out of ^ works too.
+  give two doors to Windows' own page (`ms-settings:taskbar` → Other system tray icons → Type3arabi): "Keep icon
+  always visible in taskbar…" in its menu (it first shows a notification with the steps: the page opens with the
+  section collapsed and Windows has no deep link to it; Windows lists us as "Type3arabi", the exe's FileDescription) and a link under its switch in Settings. Dragging it out of ^ works too.
   The ع / A indicator itself cannot stay: Windows shows only the active keyboard's indicator (ENG under English).
 - Settings → Keyboard shortcuts → Switching: "Always show the Type3arabi icon in the notification area" (on by
   default).
