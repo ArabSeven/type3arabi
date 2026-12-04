@@ -13,6 +13,28 @@ Remaining for M7 acceptance: an Owner-run install/upgrade/uninstall of the MSI (
 still needs the Owner's runs. **Next gate: the Owner's manual test of 1.0.0-rc.2.** Only after that: public
 repository, public unsigned release, SignPath inquiry, signing workflow, Microsoft Store (Owner, 2026-09-25).
 
+## Work 2026-12-04 (cont. 3): icon guide page, clean dev install
+Owner: "Keep icon always visible" only opened Windows' page with no guidance; switching Type3arabi on there left the
+icon in ^; clean up all old pieces and install the newest of everything. Found and done (D83):
+- The switch the Owner turned on belonged to a development build (`target\staging\release`, `IsPromoted=1`); the
+  installed one's entry stayed off. All entries carried the same name.
+- The steps notification never showed: Windows accepted it (`Shell_NotifyIconW` NIM_MODIFY NIF_INFO → true) but Do Not
+  Disturb was on. Replaced by a guide page in the Settings app (`--page icon`, opened by the menu item and by a link
+  under the icon's switch): three steps, a button to `ms-settings:taskbar`, and a line that turns to "✓ Done" by itself
+  (polls the read-only `t3a_hotkey::icon_visibility::installed_icon_promoted`, 1.5 s, only while the page is shown).
+  Nothing can highlight inside Windows' own Settings (that needs code in another process, R5). Browser-pane check
+  against the stubbed backend: waiting → done when the stub reports promoted; no nav item highlighted.
+- `scripts/dev-install.ps1` now also builds and installs the companion, the Settings app and the notices, stops and
+  restarts the companion (un-elevated, through Explorer), deletes locked `.old-*` DLLs at the next restart
+  (MoveFileEx), and removes Windows' tray entries of companions run from the repository.
+- Inventory before cleanup (read-only): one companion process (Program Files), HKLM Run → Program Files, CLSID x64/x86
+  → Program Files only, no HKCU overrides, one Arabic keyboard; the two "Type3arabi 1.1.2" uninstall entries are one
+  MSI install (the visible ARP entry + its hidden Windows Installer record; the base is the 1.1.2 MSI of 2026-10-03
+  with dev files over it). Stale: three `.old-*` DLLs, notices from September, two dev tray entries.
+- Gates: fmt; clippy workspace x64 + i686 `-D warnings`; `cargo test --workspace` green; Settings fmt + clippy + 9 tests
+  (`page_argument_opens_a_known_page_only` covers `icon`); `cargo deny` both workspaces.
+**Install:** the elevated step was cancelled (UAC not answered); retried below or by the Owner.
+
 ## Work 2026-12-04 (cont. 2): "keep visible" guidance, one entry under Other system tray icons
 Owner: rename the item to "Keep icon always visible in taskbar"; the Taskbar page gave no guidance; no Type3arabi in
 the list, but two "Type3arabi global hotkey companion" entries. Done (D82):
@@ -650,6 +672,8 @@ and active". Gate E2 numbers were near-reproducible (86.0% vs 86.4% claimed; eva
 | O18 | Contact channel: the site lists GitHub issues + Linktree; add a public email address? | No email published |
 
 ## Agent decisions (one line each: what, why)
+- D83: Icon visibility guidance lives in our own Settings page with a read-only live check, not in a notification
+  (Do Not Disturb hides it) and never inside Windows Settings (R5). The dev install removes its own leftovers.
 - D82: The companion's FileDescription is the product name ("Type3arabi"): Windows shows it in Other system tray
   icons and Task Manager. "Keep icon always visible" explains the steps by a notification (no deep link exists).
 - D81: Settings tracks unsaved edits against the loaded/saved state (not the live form object) and never reloads

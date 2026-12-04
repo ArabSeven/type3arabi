@@ -254,8 +254,12 @@ Win+Space nor Ctrl+Alt+A has nothing to click (GitHub issue #1; Owner 2026-12-04
 - New icons start behind the ^ arrow, and only the user can move one out (Microsoft: "Only the user can promote an
   icon from the overflow"). So we never write Windows' undocumented `NotifyIconSettings\IsPromoted`, never nag, and
   give two doors to Windows' own page (`ms-settings:taskbar` → Other system tray icons → Type3arabi): "Keep icon
-  always visible in taskbar…" in its menu (it first shows a notification with the steps: the page opens with the
-  section collapsed and Windows has no deep link to it; Windows lists us as "Type3arabi", the exe's FileDescription) and a link under its switch in Settings. Dragging it out of ^ works too.
+  always visible in taskbar…" in its menu, which opens the Settings app's guide page (`--page icon`): three numbered
+  steps, a button to Windows' page, and a line that turns to "✓ Done" by itself once Windows records the icon as
+  shown (read-only check of `NotifyIconSettings\IsPromoted` for the installed exe). Windows' page opens with the
+  section collapsed and has no deep link; no app may highlight inside it (that would need code in another process,
+  R5), and a notification is unreliable (Do Not Disturb hides it). Windows lists us as "Type3arabi" (the exe's
+  FileDescription), one entry per exe path. The link under the icon's switch in Settings opens the same guide. Dragging it out of ^ works too.
   The ع / A indicator itself cannot stay: Windows shows only the active keyboard's indicator (ENG under English).
 - Settings → Keyboard shortcuts → Switching: "Always show the Type3arabi icon in the notification area" (on by
   default).
