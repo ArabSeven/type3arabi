@@ -249,9 +249,13 @@ Win+Space nor Ctrl+Alt+A has nothing to click (GitHub issue #1; Owner 2026-12-04
   keyboard is active. Tooltip: "Type3arabi: click to type Arabic, click again to switch back (Ctrl+Alt+A)".
 - **Left click**: back to the app the user was in, switched to Type3arabi; if it already uses Type3arabi, back to
   its previous keyboard (English first). The same switch as the global hotkey.
-- **Right click**: Switch to or from Type3arabi (Ctrl+Alt+A) · Typing shortcuts… · Settings… · Hide this icon.
-- New icons start behind the ^ arrow (Windows' rule). Pin it: drag it from there onto the taskbar, or Settings →
-  Personalization → Taskbar → Other system tray icons → Type3arabi.
+- **Right click**: Switch to or from Type3arabi (Ctrl+Alt+A) · Typing shortcuts… · Settings… · Keep this icon on the
+  taskbar… · Hide this icon.
+- New icons start behind the ^ arrow, and only the user can move one out (Microsoft: "Only the user can promote an
+  icon from the overflow"). So we never write Windows' undocumented `NotifyIconSettings\IsPromoted`, never nag, and
+  give two doors to Windows' own page (`ms-settings:taskbar` → Other system tray icons → Type3arabi): "Keep this
+  icon on the taskbar…" in its menu and a link under its switch in Settings. Dragging it out of ^ works too.
+  The ع / A indicator itself cannot stay: Windows shows only the active keyboard's indicator (ENG under English).
 - Settings → Keyboard shortcuts → Switching: "Always show the Type3arabi icon in the notification area" (on by
   default).
 
@@ -260,7 +264,7 @@ Win+Space nor Ctrl+Alt+A has nothing to click (GitHub issue #1; Owner 2026-12-04
 |---|---|
 | General | Arabic⇄Latin toggle key (capture field); Global activation hotkey on/off + capture (shows conflicts: the companion writes `hotkey-status.txt`, "taken"/"invalid" appear under the field); start companion at sign-in; "Add" row when Type3arabi is not in this account's keyboards (per-machine install enabled it for the installing account only) |
 | Typing | Latin keyboard layout (Auto/list); inline preview Arabic/Latin; article joining; Arabic punctuation; numerals Western/Eastern; predictive completions; candidates per page; Backspace re-edit; on focus loss keep preview/Latin; Latin in URL & e-mail fields |
-| Typing shortcuts | (2026-12, Owner request) the user's **overrides only** — the engine's own table is never listed (docs/03 §6.7). Preset cards (switch, one-language description lines, example chips `typed ← result`; presets of one group switch each other off); an add form with a Letter/Word segmented control, "You type" (LTR) ← "You get" (RTL) fields, a one-line explanation of the kind, validation from the engine (the faulty field is outlined, reason in Arabic and English); the user's list (badge, Latin, ←, Arabic, delete); **Ideas** cards that fill the form (habits the engine cannot guess, and text typed often: `9 ← ق`, `c ← ك`, `mbrk ← مبروك`, an address). Saved with the other settings. |
+| Typing shortcuts | (2026-12, Owner request) the user's **overrides only** — the engine's own table is never listed (docs/03 §6.7). Preset cards (switch, one-language description lines, example chips `typed ← result`; presets of one group switch each other off); an add form with a Letter/Word segmented control, "You type" (LTR) ← "You get" (RTL) fields, a one-line explanation of the kind, validation from the engine (the faulty field is outlined, reason in Arabic and English); the user's list (badge, Latin, ←, Arabic, delete); **Ideas** cards that fill the form (habits the engine cannot guess, and text typed often: `9 ← ق`, `c ← ك`, `mbrk ← مبروك`, an address). Saved with the other settings: a preset switch or a list change marks the form unsaved (Save glows, "Unsaved changes — press Save" stays in the footer) and is never dropped when the window regains focus. |
 | Dialect | Auto (live bars of the detected mix) or fixed: شامي Levantine · مصري Egyptian · خليجي Gulf · عراقي Iraqi · مغربي Maghrebi · فصحى MSA |
 | Diacritics & style | Allah form (4 radios with live preview); adverbial tanween on/off + style; hamza standard/relaxed; harakat from vowels light/full |
 | My words | custom words table (Arabic, Latin spellings, dialect) with add/edit/delete; import/export CSV; learned choices (search, delete); **Export / Import learning** (`.t3learn`, optional settings; merge or replace; docs/03 §9.5); **Forget everything** |

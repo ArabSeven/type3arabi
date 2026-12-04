@@ -13,6 +13,32 @@ Remaining for M7 acceptance: an Owner-run install/upgrade/uninstall of the MSI (
 still needs the Owner's runs. **Next gate: the Owner's manual test of 1.0.0-rc.2.** Only after that: public
 repository, public unsigned release, SignPath inquiry, signing workflow, Microsoft Store (Owner, 2026-09-25).
 
+## Work 2026-12-04 (cont.): Owner test of the tray build — shortcuts, keeping the icon in sight
+Owner: the ع click hand-off works (ع gives way to ENG; our icon stays and switches back). Asked (1) can our icon stay
+next to the language indicator without breaking Windows' rules or ours, (2) `msk` (greetings preset) gave مسك.
+- **`msk`**: the engine and the TIP were right (`t3a-cli repl` with the preset: مساء الخير first; harness below).
+  `config.toml` on this PC was last written 2026-10-05 and has no `[shortcuts]`: the switches were never saved (the
+  Owner may not have pressed Save; السلام عليكم came from the engine's own phrases). Real Settings bug found on the
+  way (D81): a preset switch or a list change gave no unsaved sign, and the focus refresh compared the form with the
+  object those edits had already changed, so returning to Settings (e.g. after testing in Notepad) reloaded
+  config.toml and dropped them. Now: unsaved edits are tracked against what was loaded/saved, never replaced on
+  focus, Save glows and the footer says "Unsaved changes — press Save" until saved (checked in the browser pane
+  against the stubbed backend: switch on → dirty; focus → kept; Save → payload has the preset, glow gone; undo →
+  clean).
+- **Icon next to the clock** (D80): only the user can move a notification icon out of ^ (Microsoft notification-area
+  guidance; research §4). We do not write `NotifyIconSettings\IsPromoted` (undocumented, against "the user has the
+  final say") and do not nag. Added "Keep this icon on the taskbar…" to the icon's menu and a link under its switch in
+  Settings, both opening `ms-settings:taskbar` (Other system tray icons → Type3arabi). The ع / A indicator cannot
+  stay under English: Windows shows only the active keyboard's indicator.
+- Tests: `session::every_preset_word_leads` (every word of every word preset first, alone and with three own word
+  shortcuts and x=خ; letters compared without marks because allah_form adds its shadda). `tsf_harness` now loads the
+  greetings preset and own `mbrk=مبروك`: `msk`→مساء الخير, `w3s`→وعليكم السلام, `mbrk`→مبروك pass on **x64 and x86,
+  0 failed** (3 rounds each, real keys).
+- Gates: fmt; clippy workspace x64 + i686 `-D warnings`; `cargo test --workspace` (engine 84, hotkey 7, tip 27);
+  Settings clippy + 9 tests. TIP DLL and model unchanged (no re-run of evals/imm32 needed: no TIP source change).
+**Not verified by the agent:** the new menu item on the real taskbar (right-click is not allowed for the agent on the
+shell); the Settings link inside WebView2 (`ms-settings:` through ShellExecute, same path as the existing links).
+
 ## Work 2026-12-04: tray follow-up (issue #1 re-read, Owner test of 1.1.5) — not released
 Owner, after trying the 1.1.5 dev install: a left click on ع showed A but Windows stayed Arabic (right-to-left, Arabic
 caret): Latin went through our own keyboard instead of the Windows Latin keyboard. And the icon only appears once
@@ -608,6 +634,10 @@ and active". Gate E2 numbers were near-reproducible (86.0% vs 86.4% claimed; eva
 | O18 | Contact channel: the site lists GitHub issues + Linktree; add a public email address? | No email published |
 
 ## Agent decisions (one line each: what, why)
+- D81: Settings tracks unsaved edits against the loaded/saved state (not the live form object) and never reloads
+  over them; explicit Save kept (no autosave redesign; Owner: keep scope).
+- D80: Keeping the switch icon visible = a door to Windows' own Taskbar settings (menu + Settings link), never a
+  registry write or a nag (Microsoft: only the user promotes an icon; research §4, rule 11).
 - D79: Switch-icon target app = the foreground window remembered when the mouse hovers the icon (fresh 15 s), else a
   z-order walk skipping tool/no-activate/transparent/cloaked/minimized/shell windows and our own. Tried and dropped:
   `ActivateProfile(FORSESSION)` from the companion (S_OK, no effect) and a thread manager in the companion to read the
