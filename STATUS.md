@@ -13,6 +13,18 @@ Remaining for M7 acceptance: an Owner-run install/upgrade/uninstall of the MSI (
 still needs the Owner's runs. **Next gate: the Owner's manual test of 1.0.0-rc.2.** Only after that: public
 repository, public unsigned release, SignPath inquiry, signing workflow, Microsoft Store (Owner, 2026-09-25).
 
+## Release 1.1.5 (2026-12-04) — release pipeline
+Owner 2026-12-04, after a restart on the clean dev install: "icon shows now and left-clicking swaps and handoffs
+properly. Please run a final regression test … once everything passes please follow the deployment pipeline for the
+release." Notes: `docs/releases/v1.1.5.md`. Version 1.1.5 (workspace, Settings, tauri.conf).
+Final regression on the release commit's code (`CARGO_TARGET_DIR=target/staging`, model `target/type3arabi-115.dat` =
+lock SHA `ee62d19a…`): fmt; clippy workspace x64 + i686 `-D warnings`; `cargo test --workspace` (engine 84); `cargo deny`
+both workspaces; Settings fmt + clippy + 9 tests; pytest 11 passed; `tsf_harness` x64 and x86: 0 failed;
+`imm32_harness` x64: 0 failed. Evals (`t3a-cli eval … --data target/type3arabi-115.dat`; dev/test `--dialect oracle
+--lenient`): test 52.5% / 79.6%, dev 51.9% / 79.3%, regressions 100%, smoke 85.5% / 97.9%, everyday 80.4% / 97.5%.
+Bench: keystroke p50 0.066 ms, p99 0.746 ms (budget 3.0). Local MSI (`build-installer.ps1 -Data target\type3arabi-115.dat`)
+→ `validate-msi.ps1 -ModelSha256 <lock>`: all checks passed.
+
 ## Work 2026-12-04 (cont. 3): icon guide page, clean dev install
 Owner: "Keep icon always visible" only opened Windows' page with no guidance; switching Type3arabi on there left the
 icon in ^; clean up all old pieces and install the newest of everything. Found and done (D83):
@@ -615,6 +627,8 @@ and active". Gate E2 numbers were near-reproducible (86.0% vs 86.4% claimed; eva
 - [x] Record baseline numbers in STATUS.md.
 
 ## Owner decisions recorded
+- **2026-12-04 (O25, O26)**: Release 1.1.5 after the Owner's clean-install test (icon visible, left click switches
+  and hands off); upload model 2026120301 as part of the release pipeline.
 - **2026-12-03 (O13 reversed)**: After GitHub issue #1: build a tray option, on by default, with a mode indicator
   (Arabic/Latin), a decluttered menu of the main settings and a way to hide it from the tray itself (D74). Khanafer is
   confirmed CC BY 4.0: rebuild the model, full regression check, dev-install (1.1.5).
@@ -666,9 +680,7 @@ and active". Gate E2 numbers were near-reproducible (86.0% vs 86.4% claimed; eva
 | O22 | ~~Stale per-user x86 registration on this PC (`HKCU\Software\Classes\WOW6432Node\CLSID\{8A4B9277-…}` → repo i686 DLL)~~ **Done 2026-10-06: Owner deleted it**; 1.1.3 notes tell users how to check for it | — |
 | O23 | VARabizi (Keleg et al., `romanized-arabic-5d`) has no data license: ask the authors for one (CC BY / CC BY-NC) so it can shape the model | `eval-only`, not fetched |
 | O24 | Native-speaker review of the new `data/eval/everyday.tsv` (158 hand-written rows, all dialects; written by an agent) | used as a secondary eval set; never for tuning |
-| O25 | Release 1.1.5 with the special-letter fixes, typing shortcuts and learning fixes (Work 2026-12-03)? | not released; waits for the Owner's dev-install test |
-| O26 | Upload the new model asset `model-2026120301/type3arabi.dat` (from `target/type3arabi-115.dat`, SHA-256 in `data/model.lock.toml`) before tagging 1.1.5 — release builds download it | not uploaded |
-| O27 | The always-visible Type3arabi icon starts in the taskbar overflow (^); Windows lets only the user drag it out. Mention this in the release notes / first-run tip? | README says how to pin it |
+| O27 | The always-visible Type3arabi icon starts in the taskbar overflow (^); Windows lets only the user drag it out. Mention this in the release notes / first-run tip? | 1.1.5 notes mention it; the menu item opens the guide page |
 | O18 | Contact channel: the site lists GitHub issues + Linktree; add a public email address? | No email published |
 
 ## Agent decisions (one line each: what, why)
