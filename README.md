@@ -156,10 +156,16 @@ Open **Type3arabi Settings** from the small ⚙ tab at the top of the suggestion
 shortcut, or the **ع / A** icon next to the language in the taskbar. Every change applies from the next
 word, in every app — no restart.
 
-**The ع / A icon.** While Type3arabi is your keyboard, the taskbar shows **ع** (typing Arabic) or **A** (typing
-Latin) next to the language. Click it to switch. Right-click it for the everyday settings — dialect, typing,
-diacritics, learning — plus Typing shortcuts… and Settings…. Don't want it? *Hide this icon* in the same menu; turn it
-back on in Settings → Keyboard shortcuts.
+**The Type3arabi icon.** Don't know the shortcuts yet? The Type3arabi icon in the notification area is there
+whatever keyboard you use: click it and the app you were in switches to Type3arabi; click again to switch back.
+Windows puts new icons behind the **^** arrow — drag it onto the taskbar to keep it in sight. Right-click it for
+Typing shortcuts…, Settings…, or *Hide this icon*.
+
+**The ع / A icon.** While Type3arabi is your keyboard, the taskbar shows **ع** (typing Arabic) or **A** (Latin
+letters) next to the language. Click **ع** to go to your Windows Latin keyboard (English if you have it), so the
+direction and cursor switch too; click **A** to come back to Arabic. The mode is the same in every app.
+Right-click it for the everyday settings — dialect, typing, diacritics, learning — plus Typing shortcuts… and
+Settings…. Don't want it? *Hide this icon* in the same menu; turn it back on in Settings → Keyboard shortcuts.
 
 <div align="center">
 <picture>

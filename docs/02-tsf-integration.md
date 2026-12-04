@@ -360,9 +360,12 @@ Display attributes:
 
 ## 10. Mode (Arabic ↔ Latin), toggle key, tray mode icon
 
-- State = global compartment `GUID_COMPARTMENT_KEYBOARD_OPENCLOSE` (open = Arabic, closed = Latin),
-  obtained via `ITfThreadMgr::GetGlobalCompartment` when `config.general.mode_scope = "global"` (default),
-  else the thread compartment. React to changes in `ITfCompartmentEventSink::OnChange`.
+- State (implemented 2026-12-04): each text service keeps `arabic_mode`; with `general.mode_scope = "global"`
+  (default) it also joins Type3arabi's own global compartment `GUID_COMPARTMENT_MODE` (ids.rs;
+  `ITfThreadMgr::GetGlobalCompartment`, VT_I4 1 = Arabic, 0 = Latin letters; shared by every process of the
+  session). Every mode change writes it; `ITfCompartmentEventSink::OnChange` applies another app's change (a word
+  being typed there is kept as shown first) and repaints the icon. An empty compartment (VT_EMPTY) is not Latin.
+  `"per_app"` skips the compartment. Harnesses isolate it per process (`T3A_MODE_ISOLATE`).
 - Tray mode icon (**restored 2026-12-03**, Owner decision after GitHub issue #1; supersedes the 2026-09-25 removal,
   O13). `win/langbar.rs`: `ModeButton` (`ITfLangBarItemButton`, `ITfLangBarItem`, `ITfSource`) with
   `GUID_LBI_INPUTMODE`, style `BTN_BUTTON | SHOWNINTRAY` — the only item the Windows 8+ input indicator shows, next to
@@ -374,9 +377,15 @@ Display attributes:
   - **Icon** `102` ع (Arabic) / `103` A (Latin), Microsoft's black-and-white IME icon style
     (`res/make_icons.py`); `GetIcon` returns a new icon of `SM_CXSMICON` (×1.25 on the secure desktop). Every mode
     change (toggle key, Shift tap, click, menu) calls `OnUpdate(ICON|TOOLTIP|TEXT)`.
-  - **Tooltip** names the mode and teaches the switch: "Type3arabi · Arabic (ع) · Ctrl+Space to switch" (the
-    configured toggle; none ⇒ no key part). Arabic UI: «اكتب عربي · عربي (ع) · Ctrl+Space للتبديل».
-  - **Left click** toggles Arabic ⇄ Latin (a word being typed is kept as shown first, like the toggle key).
+  - **Tooltip** says what a click does and names the toggle key: "Type3arabi · Arabic (ع) · Click: Latin keyboard ·
+    Ctrl+Space: Latin letters" / "Type3arabi · Latin letters (A) · Click or Ctrl+Space: Arabic" (none ⇒ no key
+    part). Arabic UI: «اكتب عربي · عربي (ع) · نقرة: اللوحة اللاتينية · Ctrl+Space: حروف لاتينية».
+  - **Left click** (`traymenu::left_click`; `OnClick` runs in the focused app's thread): on ع, hand the app over to
+    Windows' Latin keyboard — `traymenu::latin_layout` picks English first, else the first non-Arabic loaded layout,
+    and the TIP posts `WM_INPUTLANGCHANGEREQUEST` to the root of the thread's focus window (else the foreground
+    window), the request Windows' own switcher makes (R6). The mode stays Arabic for the way back; no Latin keyboard
+    ⇒ Latin letters. On A, back to Arabic. A word being typed is kept as shown first. (Owner 2026-12-04; tsf_harness
+    `check_click_hands_off`.)
   - **Right click** opens a native popup menu (`TrackPopupMenuEx`, `TPM_RETURNCMD`; owner = the thread's focus
     window, else a temporary invisible popup of ours). One language, chosen from the Windows display language
     (`GetUserDefaultUILanguage`), never bilingual lines. Arabic ⇒ Arabic labels and right to left through
@@ -384,7 +393,7 @@ Display attributes:
     `TPM_LAYOUTRTL` or a mirrored owner: each mirrors on its own, and two of them mirror the menu back to left to right
     (screenshots 2026-12-03, `docs/evidence/tray-menu-{ar,en}-2026-12-03.png`; `T3A_TRAY_UI=ar|en` forces a language
     for the harness). The items are data (`traymenu.rs`, portable, unit-tested). Layout (docs/05 §6): mode radios
-    (Arabic / Latin, the toggle key on the other mode's row) · Dialect ▸ · Typing ▸ · Diacritics ▸ · Learning ▸ ·
+    (Arabic / Latin letters, the toggle key on the other mode's row) · Latin keyboard (Windows) · Dialect ▸ · Typing ▸ · Diacritics ▸ · Learning ▸ ·
     Typing shortcuts… (starts Settings with `--page shortcuts`) · Settings… · Hide this icon.
   - **Setting changes from the menu** are written by the TIP itself: read the newest `config.toml`, change one key,
     write `config.toml.tip-tmp` and rename (the same `Config::to_toml` the Settings app uses), then apply it to this
@@ -393,8 +402,7 @@ Display attributes:
     process starts there, R7).
   - **Hide this icon** writes `tray_icon = false` and removes the item; Settings → Keyboard shortcuts → Switching
     turns it back on (docs/05 §6).
-  - The mode is still the text service's own state per thread (each app remembers its own mode, like Microsoft's
-    Japanese IME); the icon always shows the focused app's mode. The global `OPENCLOSE` compartment above stays backlog.
+  - The icon shows the shared mode (above); with `"per_app"`, the focused app's.
 - Toggle hotkey: `ITfKeystrokeMgr::PreserveKey(tid, GUID_PRESERVED_TOGGLE, TF_PRESERVEDKEY{uVKey, uModifiers}, "Toggle Arabic/Latin")`.
   Default `Ctrl+Space` (`VK_SPACE`, `TF_MOD_CONTROL`). Config accepts `"Ctrl+Space" | "Shift+Space" | "Ctrl+Shift+Space" | "ShiftTap" | "none"`.
   `ShiftTap` = press and release Shift alone within 300 ms with no other key: implemented in the key-up path, not as a preserved key
@@ -407,15 +415,17 @@ Purpose: from **any** keyboard (e.g. English US), one customizable shortcut swit
 to Type3arabi, and pressing it again switches back. The TIP itself cannot do this (it is not loaded
 while another keyboard is active).
 
-- Process: `t3a-hotkey.exe`, no window except a message-only window, started at logon via
+- Process: `t3a-hotkey.exe`, one hidden top-level window (never shown; it owns the switch icon's menu and receives
+  `TaskbarCreated`; message-only before 1.1.5 — Settings looks for both), started at logon via
   `HKLM\Software\Microsoft\Windows\CurrentVersion\Run` (installer); it stays running for the keyboard-list tidy-up
-  (§2 step 4) and registers the hotkey only if `general.global_hotkey_enabled = true`. With the hotkey and
-  `privacy.remove_stray_keyboards` both off it exits after the sign-in checks (≤ 3 min). Idle cost: blocked in
+  (§2 step 4), registers the hotkey only if `general.global_hotkey_enabled = true`, and shows the switch icon
+  (§11.1) if `appearance.switch_icon = true`. With all three off it exits after the sign-in checks (≤ 3 min). Idle cost: blocked in
   `GetMessageW` between 5-minute timer ticks that make one user32 call (~1–2 MB).
 - `RegisterHotKey(msgWnd, 1, mods | MOD_NOREPEAT, vk)`; default **Ctrl+Alt+A** (configurable). If
   registration fails, write `hotkey_conflict = true` into `%LOCALAPPDATA%\Type3arabi\state.toml` so Settings can show it.
 - On `WM_HOTKEY`: `fg = GetForegroundWindow()`, `cur = GetKeyboardLayout(GetWindowThreadProcessId(fg))`.
-  - If `PRIMARYLANGID(LOWORD(cur)) == LANG_ARABIC` ⇒ switch back: `PostMessageW(fg, WM_INPUTLANGCHANGEREQUEST, 0, last_non_arabic_hkl)`.
+  - If `PRIMARYLANGID(LOWORD(cur)) == LANG_ARABIC` ⇒ switch back: `PostMessageW(fg, WM_INPUTLANGCHANGEREQUEST, 0, last_non_arabic_hkl)`
+    (none remembered ⇒ English first, else the first non-Arabic layout: `latin_hotkey_target`).
   - Else remember `last_non_arabic_hkl = cur` and post the Arabic HKL whose language has Type3arabi enabled.
 - **Spike S3** validates, in this order, and records which works on Win10 22H2 and Win11 24H2,
   with "Let me use a different input method for each app window" both on and off:
@@ -424,6 +434,23 @@ while another keyboard is active).
   from the companion, (c) whether Windows' own *Advanced keyboard settings → Input language hot keys*
   lists Type3arabi (zero-cost alternative; document it in the user guide either way).
 - Limitation: UIPI blocks posting to elevated windows unless the companion is elevated; document.
+
+### 11.1 Switch icon (implemented 2026-12-04; docs/05 §6.2)
+- `switch_icon.rs`: `Shell_NotifyIconW` (`NOTIFYICON_VERSION_4`, brand icon 101, tooltip ≤ 127 units from
+  `switcher::tooltip`), re-added on `TaskbarCreated`, removed when the setting goes off.
+- Left click (`NIN_SELECT` / `NIN_KEYSELECT`): the click makes the taskbar or the overflow the foreground window, so
+  the target is (a) the foreground window seen on the last `WM_MOUSEMOVE` over the icon, if under 15 s old — hovering
+  does not change the foreground — else (b) the first window of the z-order that is visible, not minimised, not
+  cloaked, not a tool / `NOACTIVATE` / `TRANSPARENT` overlay, not the shell (`switcher::is_shell_class`), not ours;
+  ordinary windows before always-on-top ones. `SetForegroundWindow` (the click gives us the right), then 150 ms later
+  (the overflow has closed) bring it in front again if needed (`AttachThreadInput` with the foreground thread for
+  that call) and run the hotkey's switch on it. No hooks (R5). Verified on Windows 11 (2026-12-04, icon in the
+  overflow): Notepad English → Type3arabi → English.
+- Not done, by evidence: `ActivateProfile(…, TF_IPPMF_FORSESSION)` from the companion returned S_OK and changed
+  nothing (2026-12-04); activating a TSF thread manager in the companion to set the shared mode hung its message
+  loop — so the switch keeps the shared mode as it was.
+- Right click: `TrackPopupMenuEx` with the documented foreground / `WM_NULL` steps; Arabic UI ⇒ Arabic labels,
+  `MFT_RIGHTORDER`. "Hide this icon" writes `switch_icon = false` (temp file + rename) and removes the icon.
 
 ## 12. Surrounding context & re-edit
 

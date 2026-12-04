@@ -13,6 +13,42 @@ Remaining for M7 acceptance: an Owner-run install/upgrade/uninstall of the MSI (
 still needs the Owner's runs. **Next gate: the Owner's manual test of 1.0.0-rc.2.** Only after that: public
 repository, public unsigned release, SignPath inquiry, signing workflow, Microsoft Store (Owner, 2026-09-25).
 
+## Work 2026-12-04: tray follow-up (issue #1 re-read, Owner test of 1.1.5) — not released
+Owner, after trying the 1.1.5 dev install: a left click on ع showed A but Windows stayed Arabic (right-to-left, Arabic
+caret): Latin went through our own keyboard instead of the Windows Latin keyboard. And the icon only appears once
+Type3arabi is active, so someone who does not know the shortcut cannot find it — which was the point of issue #1. Also:
+re-check Oscar's feedback and the typing-shortcut overrides end to end; research how other IMEs use the tray (one
+subagent, `docs/research/tray-ime-practices-2026-12.md`), set our own standards (`docs/05 §6.1`). Done (D76–D79):
+- **Left click on ع = the Windows Latin keyboard** (`traymenu::left_click`, `latin_layout`): the TIP asks the focused
+  app's window (`WM_INPUTLANGCHANGEREQUEST`) for English if installed, else the first non-Arabic keyboard; only with no
+  Latin keyboard at all does it fall back to our own Latin letters. Click on A = back to Arabic. The menu has all three
+  ("Arabic ع", "Latin letters A · Ctrl+Space", "Latin keyboard (Windows) · Click"); the tooltip says what a click does.
+- **One mode for every app** (`GUID_COMPARTMENT_MODE`, global compartment + `ITfCompartmentEventSink`): Ctrl+Space or the
+  menu in one app changes the mode everywhere; `mode_scope = "per_app"` keeps the old behaviour.
+- **Always-visible Type3arabi icon** (`t3a-hotkey` `switch_icon.rs`, `[appearance] switch_icon`, default on, Settings
+  switch, "Hide this icon" in its own menu): a normal notification-area icon owned by the companion, shown whatever
+  keyboard is active. Click = switch the app you were in to Type3arabi, click again = back to English (same toggle as
+  Ctrl+Alt+A); right click = Switch / Typing shortcuts… / Settings… / Hide. New icons land in the overflow (^): Windows
+  lets only the user pin them (Owner question O27).
+- **Oscar / typing shortcuts through the real key path**: the harnesses now type capitals with a real Shift and `'` as
+  VK_OEM_7 and load presets + own shortcuts: `7'abar`→خبر, `Sout`→صوت, `d'aif`→ضيف, `Talab`→طلب, `xaled`→خالد (x-sheen
+  preset), `ya5`→يا أخي (own word) in `tsf_harness`; `Sout`, `7'abar`, `d'aif` in `imm32_harness`. An apparent "capital
+  dropped" failure was the harness sending Shift-letters as Space, not the TIP.
+
+Evidence (`CARGO_TARGET_DIR=target/staging`; model `target/type3arabi-115.dat`):
+- Gates: `cargo fmt --check`; clippy workspace x64 + i686 (tip, ui, hotkey, paths) `-D warnings`; `cargo test
+  --workspace` green (t3a-tip 27 incl. `left_click_hands_over_to_the_windows_latin_keyboard`, t3a-hotkey 7, engine 83);
+  Settings clippy + 9 tests; `cargo deny check` both workspaces; pipeline pytest 11 passed.
+- `tsf_harness` x64 and x86: 0 failed (shared mode across two threads, menu 13 items, tooltip, "click on ع: keyboard
+  0401 -> 0409", Oscar + shortcut scenarios). `imm32_harness` x64: 0 failed over 3 rounds.
+- Evals, identical to the 1.1.5 record (engine unchanged): held-out test all 52.5 / 79.6 (LEV 66.0 / 91.6, MAG 49.5 /
+  77.0, EGY 70.2 / 83.0, MSA 60.0 / 85.0); dev 51.9 / 79.3; regressions 23/23; smoke 85.5 / 97.9; everyday 80.4 / 97.5.
+  Bench keystroke p50 0.066 ms, p99 0.723 ms; commit p99 0.035 ms.
+- Live on this PC (Windows 11, staging companion): the switch icon from the overflow switched Notepad English →
+  Arabic · Type3arabi → English.
+**Not verified by the agent:** the right-click menu of the switch icon on the real taskbar; the ع click hand-off in a
+real app with the installed DLL (harness only); WebView2 rendering of the new Settings switch.
+
 ## Work 2026-12-03 (cont.): tray icon (GitHub issue #1) + model 2026120301 — dev-installed, not released
 Dev-installed 2026-12-04 (`scripts/dev-install.ps1`: x64/x86 DLLs = `target	ip` build, model SHA-256 `ee62d19a…a9bb`; the
 script does not ship Settings, so `apps/settings` release exe copied over `Type3arabi Settings.exe` by hand, hashes match).
@@ -563,15 +599,26 @@ and active". Gate E2 numbers were near-reproducible (86.0% vs 86.4% claimed; eva
 | O24 | Native-speaker review of the new `data/eval/everyday.tsv` (158 hand-written rows, all dialects; written by an agent) | used as a secondary eval set; never for tuning |
 | O25 | Release 1.1.5 with the special-letter fixes, typing shortcuts and learning fixes (Work 2026-12-03)? | not released; waits for the Owner's dev-install test |
 | O26 | Upload the new model asset `model-2026120301/type3arabi.dat` (from `target/type3arabi-115.dat`, SHA-256 in `data/model.lock.toml`) before tagging 1.1.5 — release builds download it | not uploaded |
+| O27 | The always-visible Type3arabi icon starts in the taskbar overflow (^); Windows lets only the user drag it out. Mention this in the release notes / first-run tip? | README says how to pin it |
 | O18 | Contact channel: the site lists GitHub issues + Linktree; add a public email address? | No email published |
 
 ## Agent decisions (one line each: what, why)
+- D79: Switch-icon target app = the foreground window remembered when the mouse hovers the icon (fresh 15 s), else a
+  z-order walk skipping tool/no-activate/transparent/cloaked/minimized/shell windows and our own. Tried and dropped:
+  `ActivateProfile(FORSESSION)` from the companion (S_OK, no effect) and a thread manager in the companion to read the
+  mode (hung its message loop) — docs/02 §11.1.
+- D78: Switch icon on by default although the research suggests opt-in (Owner: the icon must help people who do not know
+  the shortcut); hideable from its own menu and Settings; it cannot pin itself (Windows rule), so it starts in ^.
+- D77: One shared mode (global compartment) instead of per thread (corrects D74's per-thread choice): the indicator in
+  every app shows the same state, which is what users expect from one tray icon (research §3); `per_app` stays.
+- D76: Left click on ع hands off to the Windows Latin keyboard (English first), not our internal Latin letters: Windows'
+  direction, caret and keyboard then match what the icon says; internal Latin stays on Ctrl+Space and in the menu.
 - D75: Model 2026120301 = rc2 inputs + Shami/UFAL LEV text (weight 1, the measured best within the 60 MB budget); rules
   not retrained (no pair data changed) and the 2026-09-24 params kept: the re-tune gained only MAG and cost LEV, MSA,
   smoke and everyday. `t3ap` fetches `mono_arabic` sources with pinned SHA-256 and normalizes them into their groups.
 - D74: Tray (O13 reversed): native input-indicator item, not Shell_NotifyIcon (no second icon, no process, R5); the menu
   writes config.toml itself (temp + rename) and applies at once, so the tray does not depend on the Settings app;
-  per-thread mode kept (each app keeps its own, the icon shows the focused one); Arabic RTL via `MFT_RIGHTORDER` only
+  per-thread mode kept (superseded by D77); Arabic RTL via `MFT_RIGHTORDER` only
   (with `TPM_LAYOUTRTL` too the menu mirrors back to LTR). `ensure_user_dir` is not called from the TIP: it runs icacls.
 - D73: Data research 2026-12 (one subagent, merged in `16484ef`): `docs/research/data-sources-2026-12.md`; 10 new
   registry entries (`786a3a7`); `everyday.tsv` (158 rows). Measured, not shipped: Shami + UFAL North-Levantine text gave
@@ -778,7 +825,7 @@ pass; the RC should change as little as possible between the Owner's test and re
   sinks in host apps, post-RC). Spikes S1/S3/S4/S5 re-runs and S2 (password fields) — Owner real-app checks.
 - M1: `auto` prior from GetUserGeoID (docs/03 §7.2) and persisting π (KIND_DIALECT records) — deferred: changes first-word
   ranking for every user; needs an eval design (O5 golden set) before shipping.
-- M1: OPENCLOSE compartment (one mode for all apps) — tray item done 2026-12-03 (D74); the shared mode is still per thread.
+- M3: model gaps seen in the harness: `Zaher` → ظهر first (ظاهر #4); `Dabet` cannot reach ضابط; `akhbarak` (D-list).
 - M3: `3ilm` → now عالم, علم (#2), عيلم (#3) (was عيلم above علم): ranking retune deferred (re-tunes broke `ahlan`, D25).
 - M3: surrounding-text context (docs/02 §12.1) — only our own last commits are used; deferred.
 - M4: popup hover highlight and per-row ◌َ button; DPI-change handling — deferred (UI polish, post-RC). Dark theme and

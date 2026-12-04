@@ -186,12 +186,17 @@ Why: each app remembers its own mode, so a user can land in Latin without knowin
 toggle key; a right-click menu is the quickest way to the common settings. Least intrusive form: no extra icon of
 our own — the mode icon sits inside Windows' own input indicator, only while Type3arabi is the active keyboard, and
 one click in its menu hides it for good.
-- Icon **ع** (Arabic) / **A** (Latin) next to the language in the taskbar. Tooltip names the mode and the switch
-  ("Type3arabi · Arabic (ع) · Ctrl+Space to switch"). Left click switches.
+- Icon **ع** (Arabic) / **A** (Latin letters) next to the language in the taskbar. The tooltip says what a click
+  does and names the key: "Type3arabi · Arabic (ع) · Click: Latin keyboard · Ctrl+Space: Latin letters".
+- **Left click on ع hands the app over to Windows' own Latin keyboard** (English first, else the first non-Arabic
+  keyboard), so the writing direction, the caret and the app's language follow (Owner, 2026-12-04: Latin letters
+  typed through Type3arabi kept Arabic's direction). Left click on **A** (Latin letters, reached with Ctrl+Space or
+  the menu) comes back to Arabic. A user with no Latin keyboard installed gets Latin letters instead.
 - Right-click menu, one language (Arabic labels, right-to-left, when Windows is in Arabic), grouped, nothing else:
   ```
-  ● Arabic   ع
-  ○ Latin    A            Ctrl+Space
+  ● Arabic                     ع
+  ○ Latin letters              A    Ctrl+Space
+    Latin keyboard (Windows)        Click
   ───────────────
   Dialect          ▸  Automatic / Levantine / Egyptian / Gulf / Iraqi / Maghrebi / Standard Arabic
   Typing           ▸  Word completions ✓ · Join «ال» with the next word ✓ · Arabic punctuation ، ؛ ؟ ✓ ·
@@ -210,6 +215,45 @@ one click in its menu hides it for good.
   secure desktop only the mode radios are active.
 - Settings → Keyboard shortcuts → Switching: "Show the ع / A mode icon in the taskbar" (on by default); this is how
   a hidden icon comes back.
+- **One mode for all apps** (`general.mode_scope = "global"`, default): Arabic / Latin letters changed in one app
+  (key, click, menu) changes it in every app using Type3arabi, as Windows does for its own input methods since
+  Windows 8; `"per_app"` keeps a mode per app.
+
+### 6.1 Tray standards (2026-12-04; research: `docs/research/tray-ime-practices-2026-12.md`)
+Every tray change is checked against these. Each line names the finding it rests on.
+1. **The mode lives in Windows' input indicator only** (`GUID_LBI_INPUTMODE`, black-and-white, 20 px on the secure
+   desktop). Our own notification icon (§6.2) switches keyboards; it never shows the mode. (IME requirements;
+   SampleIME, Mozc, CorvusSKK.)
+2. **The mode follows the user across apps** by default (§6 above). (Windows 8+ per-user input; issue #1;
+   complaints about Microsoft Japanese IME's per-app mode.)
+3. **A click acts on the app the user is typing in**, and on the real keyboard: ع → Windows' Latin keyboard, never
+   Latin letters dressed as Arabic. (Owner report 2026-12-04.)
+4. **The icon always tells the truth**: repainted from every mode change, including another app's
+   (`ITfCompartmentEventSink`).
+5. **Teach keys passively**: tooltips and menu rows name the keys; no pop-ups on mode changes or window switches,
+   no centre-screen ع/A flash. (Notification guidance; あ/A complaints.)
+6. **Someone who knows no shortcut can still get to Type3arabi**: the switch icon (§6.2), on by default
+   (Owner, 2026-12-04, over the research's opt-in suggestion), always removable from its own menu and from
+   Settings. Windows puts new notification icons behind ^ and only the user can pin one; we never force or nag.
+7. **Short menus** (≤ ~12 top-level rows); every change in them applies to all apps, never "this app only".
+8. **One label language** per menu and tooltip: the Windows display language (Arabic → Arabic, right to left).
+9. **Opt-out everywhere**: "Hide this icon" in each menu, and a switch for each icon in Settings.
+10. **Sandboxed apps and the secure desktop**: only the mode items work (no file writes, no process starts; R7, R9).
+11. **Never**: the floating language bar, writing Windows' input settings (R6), hooks to track windows (R5), forcing
+    an icon visible, a toast per mode change, network or telemetry (R5, R10).
+
+### 6.2 Switch icon (companion, `appearance.switch_icon`)
+Why: the ع / A icon exists only while Type3arabi is already the keyboard, so a new user who knows neither
+Win+Space nor Ctrl+Alt+A has nothing to click (GitHub issue #1; Owner 2026-12-04).
+- The companion (`t3a-hotkey.exe`, started at sign-in) shows the Type3arabi icon in the notification area, whatever
+  keyboard is active. Tooltip: "Type3arabi: click to type Arabic, click again to switch back (Ctrl+Alt+A)".
+- **Left click**: back to the app the user was in, switched to Type3arabi; if it already uses Type3arabi, back to
+  its previous keyboard (English first). The same switch as the global hotkey.
+- **Right click**: Switch to or from Type3arabi (Ctrl+Alt+A) · Typing shortcuts… · Settings… · Hide this icon.
+- New icons start behind the ^ arrow (Windows' rule). Pin it: drag it from there onto the taskbar, or Settings →
+  Personalization → Taskbar → Other system tray icons → Type3arabi.
+- Settings → Keyboard shortcuts → Switching: "Always show the Type3arabi icon in the notification area" (on by
+  default).
 
 ## 7. Settings app (Tauri 2, bilingual; Arabic UI when Windows display language is Arabic)
 | Page | Controls |
