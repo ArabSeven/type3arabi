@@ -271,15 +271,6 @@ mod tests {
         );
         assert_eq!(m.last().unwrap().0, CMD_HIDE);
         assert!(m.iter().any(|(c, _)| *c == CMD_KEEP_VISIBLE));
-        // The installed companion's entry counts; development builds do not.
-        use crate::icon_visibility::is_installed_companion;
-        assert!(is_installed_companion(
-            r"{6D809377-6AF0-444B-8957-A3773F02200E}\Type3arabi\t3a-hotkey.exe"
-        ));
-        assert!(is_installed_companion(r"D:\Apps\TYPE3ARABI\T3A-HOTKEY.EXE"));
-        assert!(!is_installed_companion(
-            r"C:\Dev\type3arabi\target\release\t3a-hotkey.exe"
-        ));
         // One label language per menu: no English words in the Arabic one.
         assert!(menu(true, None)
             .iter()

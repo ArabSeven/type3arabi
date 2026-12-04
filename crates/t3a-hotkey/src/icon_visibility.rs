@@ -94,3 +94,19 @@ pub fn installed_icon_promoted() -> Option<bool> {
     }
     found
 }
+
+#[cfg(test)]
+mod tests {
+    use super::is_installed_companion;
+
+    #[test]
+    fn only_the_installed_companion_counts() {
+        assert!(is_installed_companion(
+            r"{6D809377-6AF0-444B-8957-A3773F02200E}\Type3arabi\t3a-hotkey.exe"
+        ));
+        assert!(is_installed_companion(r"D:\Apps\TYPE3ARABI\T3A-HOTKEY.EXE"));
+        assert!(!is_installed_companion(
+            r"C:\Dev\type3arabi\target\release\t3a-hotkey.exe"
+        ));
+    }
+}
