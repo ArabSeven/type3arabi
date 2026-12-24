@@ -144,6 +144,12 @@ Trusted Root and Trusted Publishers; never used for public builds.
 8. Model asset `model-<data_version>` uploaded and `data/model.lock.toml` current; tag `vX.Y.Z`; the release workflow
    drafts the GitHub Release (versioned MSI, `Type3arabi-x64.msi` (same file), `SHA256SUMS.txt`, notes from
    `docs/releases/`); the Owner publishes it. No other download host (ADR-0010).
+   The same run uploads the artifact `symbols-X.Y.Z`: the PDBs of the four Type3arabi binaries next to the exact
+   binaries in the MSI, plus `manifest.txt` (PDB id and SHA-256 of each). PDBs are never shipped. Artifacts expire
+   after 90 days, so after publishing, keep them for good:
+   `powershell -ExecutionPolicy Bypass -File .\scripts\symbols.ps1 -Fetch vX.Y.Z` (to `%USERPROFILE%\Type3arabi-symbols`;
+   it checks that every PDB matches its binary). `-Verify <folder> -Against "C:\Program Files\Type3arabi"` checks
+   that kept symbols belong to an installed build; `T3A_SYMPATH=<folder>\x64` symbolizes the `imm32_harness`.
 9. Microsoft Store: submit the signed MSI (MSI/EXE submission) by its **versioned** release URL (never the version-free
    copy; the file behind the URL must never change). The Store runs it with `/qn` and does not update existing
    installs (a new version is a new submission). The listing says "free and open source (Apache-2.0);

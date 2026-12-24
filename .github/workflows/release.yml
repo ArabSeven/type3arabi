@@ -78,6 +78,20 @@ jobs:
           $sha = [regex]::Match((Get-Content data/model.lock.toml -Raw), '(?m)^sha256\s*=\s*"([0-9a-f]+)"').Groups[1].Value
           ./scripts/validate-msi.ps1 "target/installer/${{ steps.version.outputs.msi }}" -ModelSha256 $sha
 
+      # Debug symbols of the exact binaries in the MSI (never shipped). Artifacts expire after 90 days: the Owner
+      # keeps them for good with `scripts/symbols.ps1 -Fetch vX.Y.Z` (docs/07 §6).
+      - name: Collect symbols
+        shell: pwsh
+        run: ./scripts/symbols.ps1 -Collect -Out target/symbols
+
+      - name: Upload symbols
+        uses: actions/upload-artifact@v4
+        with:
+          name: symbols-${{ steps.version.outputs.version }}
+          path: target/symbols/
+          retention-days: 90
+          if-no-files-found: error
+
       - name: Upload unsigned MSI
         id: upload
         uses: actions/upload-artifact@v4

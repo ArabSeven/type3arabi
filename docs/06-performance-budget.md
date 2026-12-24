@@ -25,5 +25,5 @@ Engineering rules that make these achievable:
 3. Popup redraw only when the model changed; text layouts cached per candidate string for the life of
    the list; D2D/DWrite factories created once per process (warm-up message after activation).
 4. `release` profile: `opt-level = 3`, `lto = "thin"`, `codegen-units = 1`, `panic = "unwind"`, `debug = 1`
-   (line tables for symbolication; PDBs kept privately, never shipped).
+   (line tables for symbolication; PDBs kept privately, never shipped: `scripts/symbols.ps1`, docs/07 §6).
 5. CI perf gate: `t3a-cli bench` p99 regression > 20% vs `main` fails the build (Linux runner, relative).
