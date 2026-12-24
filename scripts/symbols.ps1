@@ -7,7 +7,7 @@
 #   Collect (release.yml, after build-installer.ps1):
 #     ./scripts/symbols.ps1 -Collect -Out target/symbols
 #   Fetch a release's symbols (any time within 90 days of the tag):
-#     powershell -ExecutionPolicy Bypass -File .\scripts\symbols.ps1 -Fetch v1.1.6 [-Out <folder>]
+#     powershell -ExecutionPolicy Bypass -File .\scripts\symbols.ps1 -Fetch v1.1.6 [-Out <folder>] [-RunId <release.yml run>]
 #   Check a folder, or that a folder matches installed (or other) binaries:
 #     powershell -ExecutionPolicy Bypass -File .\scripts\symbols.ps1 -Verify <folder> [-Against "C:\Program Files\Type3arabi"]
 #
@@ -23,6 +23,7 @@ param(
     [Parameter(ParameterSetName = "Verify", Mandatory)][string]$Verify,
     [Parameter(ParameterSetName = "Verify")][string]$Against,
     [Parameter(ParameterSetName = "Collect")][Parameter(ParameterSetName = "Fetch")][string]$Out,
+    [Parameter(ParameterSetName = "Fetch")][string]$RunId,
     [string]$Repo = "ArabSeven/type3arabi"
 )
 
@@ -132,7 +133,9 @@ switch ($PSCmdlet.ParameterSetName) {
         $dest = Join-Path $root $tag
         if (Test-Path $dest) { throw "$dest already exists; symbols are fetched once and kept" }
         # The release run of the tag: the latest successful release.yml run on that ref.
-        $run = gh run list -R $Repo --workflow release.yml --branch $tag --status success --limit 1 --json databaseId --jq ".[0].databaseId"
+        $run = if ($RunId) { $RunId } else {
+            gh run list -R $Repo --workflow release.yml --branch $tag --status success --limit 1 --json databaseId --jq ".[0].databaseId"
+        }
         if (-not $run) { throw "no successful release.yml run for $tag" }
         $tmp = Join-Path $root ".fetch-$tag"
         if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }

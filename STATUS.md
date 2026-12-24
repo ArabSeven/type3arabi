@@ -13,6 +13,21 @@ Remaining for M7 acceptance: an Owner-run install/upgrade/uninstall of the MSI (
 still needs the Owner's runs. **Next gate: the Owner's manual test of 1.0.0-rc.2.** Only after that: public
 repository, public unsigned release, SignPath inquiry, signing workflow, Microsoft Store (Owner, 2026-09-25).
 
+## Release symbols kept (2026-12-24)
+Owner: keep the symbols (D85). Found while answering a disk-cleanup request: `release.yml` threw the PDBs away, so
+no symbols exist for the released 1.1.4 and 1.1.5 binaries (installed 1.1.5 x64 `t3a_tip.dll` PDB id
+09E1C5E0…-1; no local PDB matches it; CI links are not reproducible, so they cannot be recovered).
+`scripts/symbols.ps1`: `-Collect` (release.yml, after the MSI build) copies the four payload binaries and their
+PDBs and checks each PDB's GUID/age (MSF info stream) against the binary's CodeView record; the workflow uploads
+the artifact `symbols-X.Y.Z` (90 days). `-Fetch vX.Y.Z [-RunId]` downloads, re-checks and keeps them in
+`%USERPROFILE%\Type3arabi-symbols\vX.Y.Z`; `-Verify <dir> [-Against <install dir>]`. Release checklist: docs/07 §6.
+Evidence: local collect, 4/4 match; `-Verify … -Against "C:\Program Files\Type3arabi"` reports 4 mismatches against
+the CI-built 1.1.5 (expected). `workflow_dispatch` run 51548703590 on `7374046`: build green (sign/release skipped,
+not a tag); `-Fetch v1.1.5 -RunId 51548703590` downloaded the artifact, 4/4 match. First real use: the next tag.
+Disk cleanup the same day (another session, approved here): deleted only build output, 37.5 GB (`target\debug`,
+`target\staging`, `target\staging-settings`, `target\settings\debug`, `target\*-pc-windows-msvc\debug`,
+`apps\settings\target`); every `target\*.dat`, `target\installer`, `target\tip` and the release folders kept.
+
 ## BiDi formatting of docs and release notes (2026-12-04)
 Owner: apply Unicode BiDi formatting to all current and future release notes and documentation, as a permanent rule
 in CLAUDE.md (D84). `CLAUDE.md` (new; imports AGENTS.md) holds the rule. `t3ap bidi` (`tools/pipeline/src/t3ap/bidi.py`)
@@ -708,6 +723,8 @@ and active". Gate E2 numbers were near-reproducible (86.0% vs 86.4% claimed; eva
 | O18 | Contact channel: the site lists GitHub issues + Linktree; add a public email address? | No email published |
 
 ## Agent decisions (one line each: what, why)
+- D85: Release PDBs = workflow artifact `symbols-X.Y.Z` (90 days) + Owner fetch into a private folder outside
+  the repo (`scripts/symbols.ps1 -Fetch`); not a release asset, because PDBs are never shipped (docs/06).
 - D84: BiDi in Markdown = Unicode isolates + `<div dir="rtl">` (GitHub strips `<bdi>`, keeps `dir`); paragraph
   direction = first strong letter unless the other script has twice as many letters and 10 more; table cells
   default to LTR (GitHub lays tables out LTR); code spans count as LTR unless pure Arabic. HTML: `<bdi>`, isolates
